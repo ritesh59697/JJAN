@@ -6,12 +6,15 @@ import {Circle} from "../src/Circle.sol";
 import {CircleFactory} from "../src/CircleFactory.sol";
 import {ReputationRegistry} from "../src/ReputationRegistry.sol";
 import {MockKRW} from "../src/mocks/MockKRW.sol";
+import {MockDojangScroll} from "./mocks/MockDojangScroll.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract CircleTest is Test {
     CircleFactory factory;
     ReputationRegistry registry;
     MockKRW token;
+    MockDojangScroll dojang;
+    bytes32 constant ATTESTER = keccak256("test.attester");
 
     address alice = makeAddr("alice");
     address bob = makeAddr("bob");
@@ -23,10 +26,11 @@ contract CircleTest is Test {
 
     function setUp() public {
         Circle impl = new Circle();
+        dojang = new MockDojangScroll(); // before the nonce math below
         // precompute factory address to satisfy registry's immutable factory
         address predicted = vm.computeCreateAddress(address(this), vm.getNonce(address(this)) + 1);
         registry = new ReputationRegistry(predicted);
-        factory = new CircleFactory(address(impl), registry);
+        factory = new CircleFactory(address(impl), registry, address(dojang), ATTESTER);
         assertEq(address(factory), predicted);
 
         token = new MockKRW();
@@ -41,7 +45,7 @@ contract CircleTest is Test {
         order[0] = alice;
         order[1] = bob;
         order[2] = carol;
-        c = Circle(factory.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, order));
+        c = Circle(factory.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, order, false));
     }
 
     function _joinAll(Circle c) internal {
@@ -201,5 +205,109 @@ contract CircleTest is Test {
         // if alice herself was a non-payer she was also slashed, but she's recipient:
         // her balance delta = pot received - (already handled, slash came from bond not balance)
         assertEq(token.balanceOf(us[0]) - recipientBefore, expected, "pot conserved");
+    }
+
+    // --- verified-only circles (GIWA Dojang Verified Address gate) ---
+    function _order() internal view returns (address[] memory order) {
+        order = new address[](3);
+        order[0] = alice;
+        order[1] = bob;
+        order[2] = carol;
+    }
+
+    function _verifyAll() internal {
+        dojang.setVerified(alice, ATTESTER, true);
+        dojang.setVerified(bob, ATTESTER, true);
+        dojang.setVerified(carol, ATTESTER, true);
+    }
+
+    function test_Verified_RejectsUnverifiedInviteeAtCreation() public {
+        dojang.setVerified(alice, ATTESTER, true);
+        dojang.setVerified(bob, ATTESTER, true); // carol not verified
+        vm.expectRevert(bytes("member not verified"));
+        factory.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, _order(), true);
+    }
+
+    function test_Verified_OtherIssuerDoesNotCount() public {
+        bytes32 other = keccak256("other.attester");
+        dojang.setVerified(alice, other, true);
+        dojang.setVerified(bob, other, true);
+        dojang.setVerified(carol, other, true);
+        vm.expectRevert(bytes("member not verified"));
+        factory.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, _order(), true);
+    }
+
+    function test_Verified_FullCircleWorks() public {
+        _verifyAll();
+        Circle c = Circle(factory.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, _order(), true));
+        assertTrue(c.verifiedOnly());
+        assertEq(c.verifier(), address(dojang));
+        assertEq(c.attesterId(), ATTESTER);
+        _joinAll(c);
+        c.start();
+        for (uint256 r; r < 3; r++) {
+            _contributeAll(c);
+            vm.warp(block.timestamp + DUR);
+            c.closeRound();
+        }
+        assertTrue(c.finished());
+    }
+
+    /// The gate is checked at creation only, so a lapse before joining can't stall
+    /// the circle with other members' bonds already posted.
+    function test_Verified_LapseAfterCreationCannotStallCircle() public {
+        _verifyAll();
+        Circle c = Circle(factory.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, _order(), true));
+        dojang.setVerified(bob, ATTESTER, false);
+        _joinAll(c);
+        c.start();
+        assertTrue(c.started());
+    }
+
+    /// Revocation after joining must never lock funds: the gate only applies to join.
+    function test_Verified_RevocationAfterJoinCannotLockFunds() public {
+        _verifyAll();
+        Circle c = Circle(factory.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, _order(), true));
+        _joinAll(c);
+        dojang.setVerified(alice, ATTESTER, false);
+        dojang.setVerified(bob, ATTESTER, false);
+        dojang.setVerified(carol, ATTESTER, false);
+        c.start();
+        for (uint256 r; r < 3; r++) {
+            _contributeAll(c);
+            vm.warp(block.timestamp + DUR);
+            c.closeRound();
+        }
+        address[3] memory us = [alice, bob, carol];
+        for (uint256 i; i < 3; i++) {
+            vm.prank(us[i]);
+            c.withdrawBond();
+        }
+        assertEq(token.balanceOf(address(c)), 0);
+        assertEq(c.obligations(), 0);
+    }
+
+    function test_OpenCircle_IgnoresVerification() public {
+        Circle c = _newCircle(); // nobody verified
+        assertFalse(c.verifiedOnly());
+        _joinAll(c);
+        c.start();
+        assertTrue(c.started());
+    }
+
+    function test_Verified_UnavailableWithoutVerifier() public {
+        Circle impl = new Circle();
+        address predicted = vm.computeCreateAddress(address(this), vm.getNonce(address(this)) + 1);
+        ReputationRegistry reg = new ReputationRegistry(predicted);
+        CircleFactory f = new CircleFactory(address(impl), reg, address(0), bytes32(0));
+        _verifyAll();
+        vm.expectRevert(bytes("verification unavailable"));
+        f.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, _order(), true);
+    }
+
+    function test_Factory_RejectsVerifierWithoutAttester() public {
+        Circle impl = new Circle();
+        vm.expectRevert(bytes("attester=0"));
+        new CircleFactory(address(impl), registry, address(dojang), bytes32(0));
     }
 }

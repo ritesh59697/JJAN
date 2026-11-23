@@ -8,7 +8,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 /// @notice Creates one demo circle from an already-deployed factory + mKRW, for the
 ///         demo video. Members/amounts come from env so you can wire real testnet wallets.
-///   FACTORY=0x.. MKRW=0x.. M1=0x.. M2=0x.. M3=0x.. [ROUND_DURATION=60] \
+///   FACTORY=0x.. MKRW=0x.. M1=0x.. M2=0x.. M3=0x.. [ROUND_DURATION=60] [VERIFIED_ONLY=true] \
 ///   forge script script/DemoCircle.s.sol --rpc-url giwa_testnet --broadcast
 contract DemoCircle is Script {
     function run() external {
@@ -31,7 +31,8 @@ contract DemoCircle is Script {
             100_000e18, // 100k mKRW / round
             roundDuration,
             50_000e18, // bond
-            order
+            order,
+            vm.envOr("VERIFIED_ONLY", false) // members must be GIWA Dojang Verified Addresses
         );
         vm.stopBroadcast();
 

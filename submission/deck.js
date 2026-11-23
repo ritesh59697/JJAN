@@ -157,7 +157,7 @@ function dot(slide, x, y, color) {
   // left: stat callouts
   const stats = [
     ["4", "contracts deployed\n& source-verified", CORAL],
-    ["9/9", "tests green — unit,\nfuzz & invariant", GREEN],
+    ["17/17", "tests green — unit,\nfuzz & invariant", GREEN],
     ["128k", "invariant calls,\nzero reverts", GOLD],
     ["~$0", "to deploy — GIWA\ngas ≈ 0.001 gwei", WHITE],
   ];
@@ -177,11 +177,11 @@ function dot(slide, x, y, color) {
   s.addText("VERIFIED ON GIWA SEPOLIA", { x: 7.15, y: 4.55, w: 5.2, h: 0.3, fontFace: H, fontSize: 10.5, bold: true, color: GREEN, charSpacing: 2, margin: 0 });
   s.addText([
     { text: "CircleFactory  ", options: { color: TEXT, bold: true } },
-    { text: "0x7f01…0551", options: { color: MUTED } },
+    { text: "0xdA23…8b80", options: { color: MUTED } },
     { text: "\nMockKRW  ", options: { color: TEXT, bold: true, breakLine: false } },
     { text: "0x6F82…f53B", options: { color: MUTED } },
     { text: "\nReputation  ", options: { color: TEXT, bold: true, breakLine: false } },
-    { text: "0x0cd5…6204", options: { color: MUTED } },
+    { text: "0x06E2…b93a", options: { color: MUTED } },
   ], { x: 7.15, y: 4.9, w: 5.3, h: 1.05, fontFace: "Consolas", fontSize: 12, margin: 0, lineSpacingMultiple: 1.25 });
   s.addText("sepolia-explorer.giwa.io", { x: 0.7, y: 6.35, w: 6, h: 0.4, fontFace: B, fontSize: 13, italic: true, color: GOLD, margin: 0 });
   s.addNotes("This is the slide that wins on 'code execution'. Show the verified contracts on the explorer in the demo video.");

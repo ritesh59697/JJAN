@@ -268,6 +268,12 @@ button.gold:hover { box-shadow: var(--shadow-go); }
   background: var(--field); color: var(--muted); border: 1px solid var(--border);
 }
 .tagchip.turn { background: var(--go-bg); color: var(--go); border-color: var(--go-border); }
+.tagchip.verified { background: var(--go-bg); color: var(--ok); border-color: var(--go-border); }
+
+.verify-opt { margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--field); }
+.verify-toggle { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; }
+.verify-toggle input { width: 16px; height: 16px; padding: 0; margin: 0; flex: none; accent-color: var(--ok); }
+.verify-opt .sub a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 
 .skeleton {
   display: inline-block; height: 12px; border-radius: 6px;

@@ -70,7 +70,7 @@ contract CircleInvariantTest is StdInvariant, Test {
         Circle impl = new Circle();
         address predicted = vm.computeCreateAddress(address(this), vm.getNonce(address(this)) + 1);
         ReputationRegistry registry = new ReputationRegistry(predicted);
-        CircleFactory factory = new CircleFactory(address(impl), registry);
+        CircleFactory factory = new CircleFactory(address(impl), registry, address(0), bytes32(0));
 
         token = new MockKRW();
         address[3] memory us = [alice, bob, carol];
@@ -82,7 +82,7 @@ contract CircleInvariantTest is StdInvariant, Test {
         order[0] = alice;
         order[1] = bob;
         order[2] = carol;
-        c = Circle(factory.createCircle(IERC20(address(token)), 100_000e18, 7 days, 50_000e18, order));
+        c = Circle(factory.createCircle(IERC20(address(token)), 100_000e18, 7 days, 50_000e18, order, false));
 
         handler = new CircleHandler(c, token, us, 7 days);
         targetContract(address(handler));

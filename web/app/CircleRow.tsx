@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useAccount, useReadContracts } from "wagmi";
 import { formatUnits, type Address } from "viem";
 import { abis } from "@/lib/contracts";
-import { IconArrowRight, IconClose } from "./icons";
+import { IconArrowRight, IconCheck, IconClose } from "./icons";
 import { useTranslation } from "@/lib/i18n";
 
 function short(a: string) {
@@ -38,6 +38,8 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
       { ...base, functionName: "started" },
       { ...base, functionName: "finished" },
       { ...base, functionName: "currentRound" },
+      // absent on v1 circles: the read fails and the chip just doesn't show
+      { ...base, functionName: "verifiedOnly" },
     ],
   });
 
@@ -47,6 +49,7 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
   const started = data?.[2]?.result as boolean | undefined | null;
   const finished = data?.[3]?.result as boolean | undefined | null;
   const round = Number((data?.[4]?.result as bigint | undefined | null) ?? 0n);
+  const verifiedOnly = data?.[5]?.result === true;
 
   const n = members.length;
   const pot = contribution !== undefined && contribution !== null ? contribution * BigInt(n) : undefined;
@@ -76,6 +79,7 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
           ) : (
             <span className="mono" style={{ fontSize: "14px", marginRight: "8px" }}>{short(circle)}</span>
           )}
+          {verifiedOnly && <span className="tagchip verified"><IconCheck size={10} /> {t.row.verifiedChip}</span>}
           {isMine && <span className="tagchip">{t.row.youreIn}</span>}
           {myTurn && <span className="tagchip turn">{t.row.yourTurn} <IconArrowRight size={11} /></span>}
         </div>

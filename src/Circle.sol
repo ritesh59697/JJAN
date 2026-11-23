@@ -9,6 +9,12 @@ interface IReputationRegistry {
     function record(address member, int256 delta) external;
 }
 
+/// @notice GIWA Dojang's Verified Address registry (EAS-based). `isVerified` is true
+///         when `attesterId`'s issuer (e.g. Upbit Korea) has KYC-verified `account`.
+interface IDojangScroll {
+    function isVerified(address account, bytes32 attesterId) external view returns (bool);
+}
+
 /// @title Circle — a trustless rotating savings club (Korean "kye" / 곗돈).
 /// @notice Members contribute a fixed amount each round; the contract escrows the
 ///         pot and pays the scheduled recipient. There is NO admin key that can
@@ -25,6 +31,11 @@ contract Circle is ReentrancyGuard {
     uint256 public bond; // posted on join, slashable on a missed round
     address public reputation; // optional ReputationRegistry (address(0) = off)
     address[] public payoutOrder; // who is paid each round, in order
+    // Optional "verified members only" gate via GIWA Dojang (address(0) = open circle).
+    // Chosen by the factory, never by the organizer, and checked only at creation:
+    // it can stop a circle being created, but it has no say over where funds go.
+    address public verifier; // DojangScroll
+    bytes32 public attesterId; // which Dojang issuer must have verified each member
 
     // --- lifecycle state ---
     bool public initialized;
@@ -63,7 +74,9 @@ contract Circle is ReentrancyGuard {
         uint256 _roundDuration,
         uint256 _bond,
         address _reputation,
-        address[] calldata _payoutOrder
+        address[] calldata _payoutOrder,
+        address _verifier,
+        bytes32 _attesterId
     ) external {
         require(!initialized, "initialized");
         require(address(_token) != address(0), "token=0");
@@ -79,6 +92,16 @@ contract Circle is ReentrancyGuard {
             }
         }
 
+        // Verified circles: every invitee must be verified when the circle is created.
+        // Checked here only, not again at join: if a verification lapsed between
+        // creation and join, a join check would leave the circle unable to start, with
+        // the bonds already posted stuck (there is no exit before start).
+        if (_verifier != address(0)) {
+            for (uint256 i; i < _payoutOrder.length; i++) {
+                require(IDojangScroll(_verifier).isVerified(_payoutOrder[i], _attesterId), "member not verified");
+            }
+        }
+
         initialized = true;
         token = _token;
         contribution = _contribution;
@@ -86,6 +109,8 @@ contract Circle is ReentrancyGuard {
         bond = _bond;
         reputation = _reputation;
         payoutOrder = _payoutOrder;
+        verifier = _verifier;
+        attesterId = _attesterId;
 
         emit Initialized(address(_token), _contribution, _payoutOrder.length);
     }
@@ -180,6 +205,11 @@ contract Circle is ReentrancyGuard {
     // --- views ---
     function members() external view returns (address[] memory) {
         return payoutOrder;
+    }
+
+    /// @notice True if only Dojang-verified wallets may join this circle.
+    function verifiedOnly() external view returns (bool) {
+        return verifier != address(0);
     }
 
     function memberCount() external view returns (uint256) {

@@ -51,6 +51,15 @@ next round. Nobody chooses the recipient at payout time.
 * **Reliability is portable.** Paying on time (or missing) updates an on-chain
   reputation score that follows your wallet into future circles.
 
+## Verified members only
+
+An organizer can require that every member is a GIWA **Verified Address**, recorded
+on-chain by GIWA's Dojang attestation service. With Upbit Korea as the issuer (the
+mainnet intent), that means the owner passed Upbit's identity check, so a member who
+collects the pot early and then stops paying can't disappear behind a throwaway wallet.
+Today's testnet build uses the GIWA Playground's test issuer, which anyone can use from
+the [GIWA Playground](https://sepolia-playground.giwa.io/).
+
 ## Web2-easy, on-chain-trustless
 
 The design goal is that a first-time user experiences Jjan like any consumer

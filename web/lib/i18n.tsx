@@ -95,6 +95,12 @@ export const translations = {
       errMinMembers: "Add at least 2 member addresses.",
       errInvalidAddr: "Not a valid wallet address: {addr}",
       errDuplicateAddr: "Duplicate address. Each member must appear once.",
+      verifiedOnlyLabel: "Verified members only (GIWA Dojang)",
+      verifiedOnlyDesc: "Every member must hold a GIWA Dojang Verified Address. On mainnet that's Upbit's identity check, so a member who defaults can't hide behind a throwaway wallet. On testnet, anyone can get a test verification.",
+      getVerified: "Get verified on the GIWA Playground",
+      verified: "Verified",
+      notVerified: "Not verified",
+      errNotVerified: "Not a GIWA Verified Address yet: {addr}. Each member must get verified first.",
     },
     detail: {
       finished: "Finished",
@@ -138,6 +144,7 @@ export const translations = {
       potCount: "{amount} mKRW pot",
       open: "Open",
       hide: "Hide this circle",
+      verifiedChip: "Verified members",
     },
     footer: {
       builtBy: "Built with ♥ by",
@@ -235,6 +242,12 @@ export const translations = {
       errMinMembers: "최소 2명 이상의 멤버 주소를 추가해주세요.",
       errInvalidAddr: "올바르지 않은 지갑 주소입니다: {addr}",
       errDuplicateAddr: "중복된 지갑 주소입니다. 모든 멤버는 한 번씩만 포함되어야 합니다.",
+      verifiedOnlyLabel: "인증된 멤버만 참여 (GIWA 도장)",
+      verifiedOnlyDesc: "모든 멤버가 GIWA 도장 인증 주소(Verified Address)를 보유해야 합니다. 메인넷에서는 업비트 고객확인이므로 연체한 멤버가 새 지갑 뒤에 숨을 수 없습니다. 테스트넷에서는 누구나 테스트 인증을 받을 수 있습니다.",
+      getVerified: "GIWA 플레이그라운드에서 인증받기",
+      verified: "인증됨",
+      notVerified: "미인증",
+      errNotVerified: "아직 GIWA 인증 주소가 아닙니다: {addr}. 모든 멤버가 먼저 인증을 받아야 합니다.",
     },
     detail: {
       finished: "계 종료",
@@ -278,6 +291,7 @@ export const translations = {
       potCount: "총 곗돈 {amount} mKRW",
       open: "보기",
       hide: "곗방 숨기기",
+      verifiedChip: "인증 멤버 전용",
     },
     footer: {
       builtBy: "ritesh5969가 ♥으로 제작",

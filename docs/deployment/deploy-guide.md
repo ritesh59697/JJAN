@@ -22,7 +22,7 @@ cp .env.example .env
 
 ```bash
 forge build
-forge test          # expect 9/9 passing
+forge test          # expect 17/17 passing
 ```
 
 ## 3. Deploy & verify

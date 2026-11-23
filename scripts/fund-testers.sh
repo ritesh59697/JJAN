@@ -9,6 +9,7 @@
 # Config (nothing hardcoded):
 #   PRIVATE_KEY, GIWA_RPC_URL, GIWA_EXPLORER_API_URL   from .env
 #   NEXT_PUBLIC_FACTORY                                from web/.env.local
+#   LEGACY_FACTORIES                                   from .env (older factories, comma-separated)
 #   FUND_AMOUNT_ETH or --amount <eth>                  per-tester top-up (required)
 #
 # Usage:  scripts/fund-testers.sh --amount 0.0001 0xabc... 0xdef...
@@ -26,6 +27,7 @@ GIWA_RPC_URL="$(get "$ROOT/.env" GIWA_RPC_URL)"
 GIWA_EXPLORER_API_URL="$(get "$ROOT/.env" GIWA_EXPLORER_API_URL)"
 PRIVATE_KEY="$(get "$ROOT/.env" PRIVATE_KEY)"
 NEXT_PUBLIC_FACTORY="$(get "$ROOT/web/.env.local" NEXT_PUBLIC_FACTORY)"
+LEGACY_FACTORIES="$(get "$ROOT/.env" LEGACY_FACTORIES)"
 
 RPC="${GIWA_RPC_URL:?GIWA_RPC_URL not set (.env)}"
 API="${GIWA_EXPLORER_API_URL:?GIWA_EXPLORER_API_URL not set (.env)}"; API="${API%/}"
@@ -48,9 +50,12 @@ AMOUNT_WEI="$(cast to-wei "$AMOUNT" ether)"
 FROM="$(cast wallet address --private-key "$PRIVATE_KEY")"
 BAL="$(cast balance "$FROM" --rpc-url "$RPC")"
 
-# Price one typical action from the newest circle's most recent tx receipt.
-NEWEST="$(curl -fsS "$API?module=logs&action=getLogs&fromBlock=0&toBlock=latest&address=$FACTORY&topic0=$(cast keccak 'CircleCreated(address,address,uint256)')" |
-  jq -r '.result[-1].transactionHash')"
+# Price one typical action from the newest circle-creation receipt across factories.
+T0="$(cast keccak 'CircleCreated(address,address,uint256)')"
+NEWEST="$(for f in $FACTORY ${LEGACY_FACTORIES:+${LEGACY_FACTORIES//,/ }}; do
+  curl -fsS "$API?module=logs&action=getLogs&fromBlock=0&toBlock=latest&address=$f&topic0=$T0" | jq '.result // []'
+done | jq -sr 'add | sort_by(.blockNumber | (length, .)) | last | .transactionHash // empty')"
+[ -n "$NEWEST" ] || { echo "no circle-creation tx found to price gas from" >&2; exit 1; }
 RCPT="$(cast receipt "$NEWEST" --rpc-url "$RPC" --json)"
 hex() { cast to-dec "$(jq -r "$1 // \"0x0\"" <<<"$RCPT")"; }
 COST="$(echo "$(hex .gasUsed) * $(hex .effectiveGasPrice) + $(hex .l1Fee)" | bc)"

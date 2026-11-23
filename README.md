@@ -18,16 +18,18 @@ Built on **GIWA** (Upbit/Dunamu's OP Stack L2) because a club of many small, rec
 
 ---
 
-## Deployed Contracts (GIWA Sepolia testnet)
+## Deployed Contracts (GIWA Sepolia testnet, v1.1)
 
 All contracts are verified on the block explorer:
 
 | Contract | Address |
 |---|---|
-| **CircleFactory** | [`0x7f01efFDbEe10d31f300E2b3Fed000C061940551`](https://sepolia-explorer.giwa.io/address/0x7f01efFDbEe10d31f300E2b3Fed000C061940551) |
-| **ReputationRegistry** | [`0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204`](https://sepolia-explorer.giwa.io/address/0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204) |
+| **CircleFactory** | [`0xdA23dDaf30d5945B3C4850EAF800d65F44048b80`](https://sepolia-explorer.giwa.io/address/0xdA23dDaf30d5945B3C4850EAF800d65F44048b80) |
+| **ReputationRegistry** | [`0x06E2a99C9A18f7a1f19Cb8312533b8feCb7Ab93a`](https://sepolia-explorer.giwa.io/address/0x06E2a99C9A18f7a1f19Cb8312533b8feCb7Ab93a) |
 | **MockKRW (mKRW)** | [`0x6F82D1b448C3e742e2Da3455611c268C6D72f53B`](https://sepolia-explorer.giwa.io/address/0x6F82D1b448C3e742e2Da3455611c268C6D72f53B) |
-| **Circle (Logic implementation)** | [`0xf2b12af647ecf2341960e901e4ee8ba55639377b`](https://sepolia-explorer.giwa.io/address/0xf2b12af647ecf2341960e901e4ee8ba55639377b) |
+| **Circle (Logic implementation)** | [`0x35a93A81E5e6f22c208f315E33B4a51859b74c5C`](https://sepolia-explorer.giwa.io/address/0x35a93A81E5e6f22c208f315E33B4a51859b74c5C) |
+
+The v1 deployment (2026-07-24), which holds the demo circles, stays live; see [Deployed contracts](docs/deployment/deployed-contracts.md).
 
 ---
 
@@ -37,6 +39,7 @@ All contracts are verified on the block explorer:
 - **Solvency Invariant:** `balanceOf(circle) >= obligations()` (i.e. `totalBonds + escrowedPot`) is strictly maintained across 128,000 randomized state-machine call sequences via Foundry handler-driven invariant tests.
 - **Reentrancy Prevention:** Every fund-moving function uses `nonReentrant` modifiers and follows the checks-effects-interactions pattern with pull-payments for bond withdrawals.
 - **No-Show Slashing:** A member who fails to contribute is slashed up to their contribution amount from their bond, keeping the circle solvent without halting round transitions.
+- **Verified Members Only (GIWA Dojang):** An organizer can require every member to be a GIWA Dojang Verified Address. On mainnet the issuer is Upbit Korea's identity check; on testnet it's the GIWA Playground's test issuer, which anyone can use. It is checked when the circle is created, and the verifier is fixed by the factory, so it can block a circle from being created but has no say over where funds go.
 - **Input Hardening:** Initialize checks reject duplicate member addresses, zero addresses, and configurations with fewer than 2 participants.
 
 ---
@@ -51,7 +54,7 @@ Built with Foundry and Next.js.
 forge build
 
 # Run unit, fuzz, and invariant tests
-forge test -vvv          # 9 tests pass green
+forge test -vvv          # 17 tests pass green
 
 # Code formatting
 forge fmt

@@ -2,16 +2,24 @@
 
 모든 스마트 컨트랙트는 GIWA Sepolia (체인 ID `91342`) 테스트넷 상에 **실시간으로 배포되고 소스 코드 검증(Source-verified)**을 완료하였습니다. 아래 주소를 클릭하면 블록 탐색기에서 상세 Solidity 소스 코드를 투명하게 확인할 수 있습니다.
 
-## 계약 주소 목록
+## 계약 주소 목록 (v1.1, 현재)
 
 | 컨트랙트 이름 | 온체인 지갑 주소 |
 | --- | --- |
-| **CircleFactory** | [`0x7f01efFDbEe10d31f300E2b3Fed000C061940551`](https://sepolia-explorer.giwa.io/address/0x7f01efFDbEe10d31f300E2b3Fed000C061940551) |
-| **ReputationRegistry** | [`0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204`](https://sepolia-explorer.giwa.io/address/0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204) |
+| **CircleFactory** | [`0xdA23dDaf30d5945B3C4850EAF800d65F44048b80`](https://sepolia-explorer.giwa.io/address/0xdA23dDaf30d5945B3C4850EAF800d65F44048b80) |
+| **ReputationRegistry** | [`0x06E2a99C9A18f7a1f19Cb8312533b8feCb7Ab93a`](https://sepolia-explorer.giwa.io/address/0x06E2a99C9A18f7a1f19Cb8312533b8feCb7Ab93a) |
 | **MockKRW (mKRW)** | [`0x6F82D1b448C3e742e2Da3455611c268C6D72f53B`](https://sepolia-explorer.giwa.io/address/0x6F82D1b448C3e742e2Da3455611c268C6D72f53B) |
-| **Circle (로직 원본)** | [`0xf2b12af647ecf2341960e901e4ee8ba55639377b`](https://sepolia-explorer.giwa.io/address/0xf2b12af647ecf2341960e901e4ee8ba55639377b) |
+| **Circle (로직 원본)** | [`0x35a93A81E5e6f22c208f315E33B4a51859b74c5C`](https://sepolia-explorer.giwa.io/address/0x35a93A81E5e6f22c208f315E33B4a51859b74c5C) |
 
 디플로이어(배포자 계정): `0xA273683BE2B645a174164C01c71f2d035c39E7EC`
+
+v1 배포본(2026-07-24)도 계속 가동 및 검증 상태이며, 아래 데모 곗방이 여기에 있습니다:
+CircleFactory [`0x7f01efFDbEe10d31f300E2b3Fed000C061940551`](https://sepolia-explorer.giwa.io/address/0x7f01efFDbEe10d31f300E2b3Fed000C061940551),
+ReputationRegistry [`0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204`](https://sepolia-explorer.giwa.io/address/0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204),
+Circle 로직 원본 [`0xf2b12af647ecf2341960e901e4ee8ba55639377b`](https://sepolia-explorer.giwa.io/address/0xf2b12af647ecf2341960e901e4ee8ba55639377b).
+v1.1(2026-11-21)은 GIWA 도장(Dojang)을 이용한 인증 멤버 전용 곗방을 추가했으며, 같은 mKRW를 사용합니다.
+팩토리는 도장의 `DojangScroll`
+[`0xd5077b67dcb56caC8b270C7788FC3E6ee03F17B9`](https://sepolia-explorer.giwa.io/address/0xd5077b67dcb56caC8b270C7788FC3E6ee03F17B9)에서 인증 주소를 조회합니다.
 
 ## 데모 테스트용 곗방 정보
 
@@ -47,7 +55,7 @@
 
 ```bash
 # 생성된 총 곗방의 개수 조회
-cast call 0x7f01efFDbEe10d31f300E2b3Fed000C061940551 \
+cast call 0xdA23dDaf30d5945B3C4850EAF800d65F44048b80 \
   "circleCount()(uint256)" --rpc-url https://sepolia-rpc.giwa.io/
 
 # 테스트 스테이블코인의 심볼 조회

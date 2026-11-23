@@ -9,7 +9,8 @@
 #   GIWA_RPC_URL         from .env (contract reads)
 #   GIWA_EXPLORER_API_URL from .env (Blockscout event logs; the RPC caps log
 #                        queries at 10k blocks, Blockscout does not)
-#   NEXT_PUBLIC_FACTORY  from web/.env.local
+#   NEXT_PUBLIC_FACTORY  from web/.env.local (the current factory)
+#   LEGACY_FACTORIES     from .env, comma-separated older factories also counted
 #   M1, M2, M3           demo wallets from .env.demo (excluded automatically)
 #   EXCLUDE              optional extra comma-separated addresses to exclude
 #   FROM_BLOCK           optional; only count circles created at/after this block
@@ -27,6 +28,7 @@ get() { # file VAR -> value, unless already set in the environment
 GIWA_RPC_URL="$(get "$ROOT/.env" GIWA_RPC_URL)"
 GIWA_EXPLORER_API_URL="$(get "$ROOT/.env" GIWA_EXPLORER_API_URL)"
 NEXT_PUBLIC_FACTORY="$(get "$ROOT/web/.env.local" NEXT_PUBLIC_FACTORY)"
+LEGACY_FACTORIES="$(get "$ROOT/.env" LEGACY_FACTORIES)"
 M1="$(get "$ROOT/.env.demo" M1)"; M2="$(get "$ROOT/.env.demo" M2)"; M3="$(get "$ROOT/.env.demo" M3)"
 
 RPC="${GIWA_RPC_URL:?GIWA_RPC_URL not set (.env)}"
@@ -47,8 +49,9 @@ logs() { # address from_block "Event(types)"
     jq -e 'if .status == "1" then .result elif (.message|test("No logs";"i")) then [] else error(.message) end'
 }
 
-# Organizer and creation block per circle, from the factory's CircleCreated events.
-CREATED="$(logs "$FACTORY" "$FROM_BLOCK" "CircleCreated(address,address,uint256)")"
+# Organizer and creation block per circle, from every factory's CircleCreated events.
+CREATED="$(for f in $FACTORY ${LEGACY_FACTORIES:+${LEGACY_FACTORIES//,/ }}; do
+  logs "$f" "$FROM_BLOCK" "CircleCreated(address,address,uint256)"; done | jq -s 'add | sort_by(.blockNumber | (length, .))')"
 
 rows=()
 all_members=""

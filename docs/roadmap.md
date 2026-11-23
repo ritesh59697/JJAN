@@ -8,7 +8,7 @@ and the primitive underneath extends well beyond savings circles.
 {% tabs %}
 {% tab title="Now" %}
 Trustless rotating savings, **live and verified** on GIWA testnet. Contracts,
-frontend, and deployment complete; 9/9 tests green including the solvency invariant.
+frontend, and deployment complete; 17/17 tests green including the solvency invariant. Verified-members-only circles via GIWA Dojang (v1.1).
 {% endtab %}
 
 {% tab title="Next" %}

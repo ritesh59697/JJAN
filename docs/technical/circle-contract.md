@@ -20,7 +20,7 @@ stateDiagram-v2
 
 | Function | Who | What it does |
 | --- | --- | --- |
-| `initialize(...)` | Factory (once) | Sets token, contribution, round duration, bond, reputation, and the fixed payout order. Rejects duplicate/zero members and circles with fewer than two members. |
+| `initialize(...)` | Factory (once) | Sets token, contribution, round duration, bond, reputation, and the fixed payout order. Rejects duplicate/zero members and circles with fewer than two members. For a verified-only circle, also requires every member to be a GIWA Dojang Verified Address. |
 | `join()` | Invited member | Posts the required bond and joins. Only addresses in the payout order may join. |
 | `start()` | Anyone | Opens round 1 — but only once **every** invited member has joined. |
 | `contribute()` | Member | Pays the fixed contribution for the current round into escrow. |

@@ -36,7 +36,8 @@ Each circle has 3 people. One person creates it; the other two join.
    paste the second member's address into the next box, then click **+ Add member**
    and paste the third. The order of the list is the order people get paid.
 3. Use these settings: contribution **10,000**, bond **10,000**, round length **60**
-   minutes.
+   minutes. Leave **Verified members only** unticked unless all 3 of you have verified
+   on the GIWA Playground.
 4. Click **Create circle**, confirm, and send the circle address (it starts with `0x`)
    to the group.
 

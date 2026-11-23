@@ -44,6 +44,10 @@ through random `join` / `contribute` / `closeRound` / `withdrawBond` sequences. 
   forged.
 * **Input hardening.** `initialize()` rejects zero-address members, duplicate
   members, and circles with fewer than two members. The initializer is one-shot.
+* **Verified members only (optional).** The factory, not the organizer, fixes which
+  Dojang registry and issuer count, and the check runs only at creation. It can stop
+  a circle being created, but it never touches funds, and a verification that lapses
+  later can't stall a circle or lock bonds.
 * **Deterministic payouts.** Because the recipient is fixed at creation, there is
   no ordering game to play and no randomness to manipulate in v1.
 

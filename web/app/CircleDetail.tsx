@@ -135,6 +135,8 @@ export function CircleDetail({ circle }: { circle: Address }) {
       { ...base, functionName: "totalBonds" },
       { ...base, functionName: "roundStart" },
       { ...base, functionName: "roundDuration" },
+      // absent on v1 circles: the read fails and the chip just doesn't show
+      { ...base, functionName: "verifiedOnly" },
     ],
   });
 
@@ -147,6 +149,7 @@ export function CircleDetail({ circle }: { circle: Address }) {
   const totalBonds = data?.[6]?.result as bigint | undefined | null;
   const roundStart = data?.[7]?.result as bigint | undefined | null;
   const roundDuration = data?.[8]?.result as bigint | undefined | null;
+  const verifiedOnly = data?.[9]?.result === true;
 
   const joinedCount = bond && bond > 0n && totalBonds !== undefined && totalBonds !== null
     ? Number((totalBonds as bigint) / bond) 
@@ -279,6 +282,7 @@ export function CircleDetail({ circle }: { circle: Address }) {
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <h2 style={{ margin: 0 }}>{localName || `Circle ${short(circle)}`}</h2>
+              {verifiedOnly && <span className="tagchip verified"><IconCheck size={10} /> {t.row.verifiedChip}</span>}
               <button
                 onClick={() => setIsEditingName(true)}
                 className="chip-btn"

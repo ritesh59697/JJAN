@@ -22,7 +22,7 @@ cp .env.example .env
 
 ```bash
 forge build
-forge test          # 9/9 개의 테스트가 모두 통과하는지 확인합니다.
+forge test          # 17/17 개의 테스트가 모두 통과하는지 확인합니다.
 ```
 
 ## 3. 계약 배포 및 소스 코드 검증 (Verify)

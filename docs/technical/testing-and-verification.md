@@ -9,7 +9,7 @@ invariant — and the deployed contracts are source-verified on GIWA's explorer.
 forge test -vvv
 ```
 
-**9 / 9 tests pass**, covering:
+**17 / 17 tests pass**, covering:
 
 * **Happy path** — a full three-round circle where everyone pays and each member
   receives the pot exactly once, with bonds returned intact and the contract
@@ -20,6 +20,9 @@ forge test -vvv
   pot, and reputation is updated (`-1` for the no-show, `+1` for payers).
 * **Guards** — cannot close a round early, cannot start before all members join,
   uninvited addresses cannot join, and members cannot contribute twice per round.
+* **Verified members only** — a circle can't be created with an unverified member
+  or one verified by a different issuer; a verified circle runs to completion; and
+  a verification that lapses after creation can't stall the circle or lock funds.
 * **Fuzz — pot conservation** (256 runs) — for any random subset of payers, the
   amount paid out equals contributions plus slashes.
 

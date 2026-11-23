@@ -7,6 +7,7 @@ import { abis, addresses } from "@/lib/contracts";
 import { TxLink } from "./TxLink";
 import { IconCheck, IconClose } from "./icons";
 import { useTranslation } from "@/lib/i18n";
+import { useFactoryDojang, useVerifiedMap, legacyCreateAbi, DOJANG_VERIFY_URL } from "@/lib/dojang";
 
 // Show currency amounts with thousands separators while keeping raw digits in state.
 const rawNum = (s: string) => s.replace(/[^\d.]/g, "");
@@ -25,7 +26,11 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
   const [bond, setBond] = useState("50000");
   const [minutes, setMinutes] = useState("5");
   const [error, setError] = useState<string | null>(null);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const { t } = useTranslation();
+  // Until this resolves we don't know which createCircle signature the factory has.
+  const { config: dojang, isLoading: factoryLoading } = useFactoryDojang();
+  const verified = useVerifiedMap(members, verifiedOnly ? dojang : null);
 
   const { writeContract, data: hash, isPending, error: writeError } = useWriteContract();
   const { isLoading: mining, isSuccess, data: receipt } = useWaitForTransactionReceipt({ hash });
@@ -94,20 +99,24 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
     const lower = normalized.map((a) => a.toLowerCase());
     if (new Set(lower).size !== lower.length)
       return setError(t.create.errDuplicateAddr);
+    if (verifiedOnly) {
+      const unverified = normalized.find((a) => verified[a.toLowerCase()] !== true);
+      if (unverified) return setError(t.create.errNotVerified.replace("{addr}", unverified));
+    }
 
+    const base = [
+      addresses.mkrw,
+      parseUnits(amount || "0", 18),
+      BigInt(Number(minutes) * 60),
+      parseUnits(bond || "0", 18),
+      normalized,
+    ] as const;
     try {
-      writeContract({
-        address: addresses.factory,
-        abi: abis.factory as any,
-        functionName: "createCircle",
-        args: [
-          addresses.mkrw,
-          parseUnits(amount || "0", 18),
-          BigInt(Number(minutes) * 60),
-          parseUnits(bond || "0", 18),
-          normalized,
-        ],
-      });
+      writeContract(
+        dojang
+          ? { address: addresses.factory, abi: abis.factory as any, functionName: "createCircle", args: [...base, verifiedOnly] }
+          : { address: addresses.factory, abi: legacyCreateAbi, functionName: "createCircle", args: base }
+      );
     } catch (e: any) {
       setError(e?.shortMessage ?? e?.message ?? "Failed to submit.");
     }
@@ -154,6 +163,18 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
               }}
               style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace' }}
             />
+            {verifiedOnly && isAddress(val.trim(), { strict: false }) && (
+              <span
+                className={`tagchip ${verified[val.trim().toLowerCase()] ? "turn" : ""}`}
+                style={{ flexShrink: 0 }}
+              >
+                {verified[val.trim().toLowerCase()] === undefined
+                  ? "…"
+                  : verified[val.trim().toLowerCase()]
+                  ? (<><IconCheck size={10} /> {t.create.verified}</>)
+                  : t.create.notVerified}
+              </span>
+            )}
             {members.length > 2 && (
               <button
                 type="button"
@@ -180,6 +201,23 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
         </button>
       </div>
 
+      {dojang && (
+        <div className="verify-opt">
+          <label className="verify-toggle">
+            <input
+              type="checkbox"
+              checked={verifiedOnly}
+              onChange={(e) => setVerifiedOnly(e.target.checked)}
+            />
+            <span>{t.create.verifiedOnlyLabel}</span>
+          </label>
+          <p className="sub" style={{ margin: "4px 0 0 26px" }}>
+            {t.create.verifiedOnlyDesc}{" "}
+            <a href={DOJANG_VERIFY_URL} target="_blank" rel="noreferrer">{t.create.getVerified}</a>
+          </p>
+        </div>
+      )}
+
       <div className="row">
         <div className="grow">
           <label>{t.create.contributionLabel}</label>
@@ -196,7 +234,7 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
       </div>
 
       <div className="row" style={{ marginTop: 16 }}>
-        <button onClick={submit} disabled={isPending || mining}>
+        <button onClick={submit} disabled={isPending || mining || factoryLoading}>
           {isPending ? t.create.confirmWallet : mining ? t.create.creating : t.create.createBtn}
         </button>
         {isSuccess && <span className="pill ok"><IconCheck size={12} /> {t.create.created}</span>}

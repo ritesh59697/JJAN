@@ -12,28 +12,49 @@ import {ReputationRegistry} from "./ReputationRegistry.sol";
 contract CircleFactory {
     address public immutable implementation;
     ReputationRegistry public immutable reputation;
+    /// @notice GIWA Dojang Verified Address registry used for verified-only circles
+    ///         (address(0) disables them), and the issuer whose verification counts.
+    address public immutable verifier;
+    bytes32 public immutable attesterId;
 
     address[] public circles;
     mapping(address => address[]) public circlesOf; // organizer => circles created
 
     event CircleCreated(address indexed circle, address indexed organizer, uint256 members);
 
-    constructor(address _implementation, ReputationRegistry _reputation) {
+    constructor(address _implementation, ReputationRegistry _reputation, address _verifier, bytes32 _attesterId) {
         require(_implementation != address(0), "impl=0");
+        require(_verifier == address(0) || _attesterId != bytes32(0), "attester=0");
         implementation = _implementation;
         reputation = _reputation;
+        verifier = _verifier;
+        attesterId = _attesterId;
     }
 
     /// @notice Create and initialize a new savings circle.
+    /// @param verifiedOnly if true, every member must be a GIWA Dojang Verified
+    ///        Address (KYC-verified by the factory's issuer), checked at creation.
     function createCircle(
         IERC20 token,
         uint256 contribution,
         uint256 roundDuration,
         uint256 bond,
-        address[] calldata payoutOrder
+        address[] calldata payoutOrder,
+        bool verifiedOnly
     ) external returns (address circle) {
+        require(!verifiedOnly || verifier != address(0), "verification unavailable");
         circle = Clones.clone(implementation);
-        Circle(circle).initialize(token, contribution, roundDuration, bond, address(reputation), payoutOrder);
+        Circle(circle)
+            .initialize(
+                token,
+                contribution,
+                roundDuration,
+                bond,
+                address(reputation),
+                payoutOrder,
+                verifiedOnly ? verifier : address(0),
+                verifiedOnly ? attesterId : bytes32(0)
+            );
 
         // authorize this circle to write reputation deltas
         if (address(reputation) != address(0)) {

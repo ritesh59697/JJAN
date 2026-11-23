@@ -10,6 +10,11 @@ import {MockKRW} from "../src/mocks/MockKRW.sol";
 /// @notice Deploys the full Jjan stack to GIWA testnet.
 /// Usage:
 ///   forge script script/Deploy.s.sol --rpc-url giwa_testnet --broadcast --verify
+/// Optional env:
+///   DOJANG_SCROLL       GIWA Dojang Verified Address registry (enables verified-only
+///                       circles; see docs.giwa.io/giwa-ecosystem/dojang/contracts)
+///   DOJANG_ATTESTER_ID  issuer whose verification counts (testnet faucet / Upbit Korea)
+///   MKRW                reuse an existing mock stablecoin instead of deploying one
 contract Deploy is Script {
     function run() external {
         uint256 pk = vm.envUint("PRIVATE_KEY");
@@ -26,11 +31,14 @@ contract Deploy is Script {
         address predictedFactory = vm.computeCreateAddress(deployer, nonce + 1);
 
         ReputationRegistry registry = new ReputationRegistry(predictedFactory);
-        CircleFactory factory = new CircleFactory(address(impl), registry);
+        CircleFactory factory = new CircleFactory(
+            address(impl), registry, vm.envOr("DOJANG_SCROLL", address(0)), vm.envOr("DOJANG_ATTESTER_ID", bytes32(0))
+        );
         require(address(factory) == predictedFactory, "factory address mismatch");
 
-        // 3. Testnet-only mock stablecoin.
-        MockKRW mkrw = new MockKRW();
+        // 3. Testnet-only mock stablecoin (reused if MKRW is set, so balances carry over).
+        address existing = vm.envOr("MKRW", address(0));
+        MockKRW mkrw = existing != address(0) ? MockKRW(existing) : new MockKRW();
 
         vm.stopBroadcast();
 
