@@ -18,6 +18,10 @@ export function Footer() {
         <a href={giwaTestnet.blockExplorers.default.url} target="_blank" rel="noreferrer">
           Explorer
         </a>
+        <i className="sep" />
+        <a href={process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/ritesh59697/JJAN"} target="_blank" rel="noreferrer">
+          GitHub
+        </a>
       </div>
       <div style={{ fontSize: "11.5px", opacity: 0.8 }}>
         {t.footer.builtBy}{" "}
