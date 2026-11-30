@@ -1,0 +1,253 @@
+1
+00:00:00,000 --> 00:00:03,750
+In Korea, people have saved together
+
+2
+00:00:03,750 --> 00:00:07,050
+for generations through kye (계).
+
+3
+00:00:07,050 --> 00:00:11,100
+A group puts in the same amount every month,
+
+4
+00:00:11,100 --> 00:00:14,000
+and one person takes the whole pot each round.
+
+5
+00:00:14,000 --> 00:00:17,100
+It runs on trust — when the organizer
+
+6
+00:00:17,100 --> 00:00:20,900
+disappears with the money, everyone loses.
+
+7
+00:00:20,900 --> 00:00:24,000
+Jjan makes that impossible.
+
+8
+00:00:24,000 --> 00:00:26,500
+I'm Ritesh, solo founder of Jjan.
+
+9
+00:00:26,500 --> 00:00:33,900
+I built the smart contracts, the frontend,
+the deployment, and the docs myself —
+
+10
+00:00:33,900 --> 00:00:40,950
+focusing on Solidity and Foundry patterns where
+contracts hold other people's money safely.
+
+11
+00:00:40,950 --> 00:00:45,200
+Kye has one single point of failure:
+
+12
+00:00:45,200 --> 00:00:49,650
+the organizer holds everyone's funds
+
+13
+00:00:49,650 --> 00:00:53,000
+with no record and no recourse.
+
+14
+00:00:53,000 --> 00:00:57,000
+Jjan replaces the organizer
+with a smart contract on GIWA.
+
+15
+00:00:57,000 --> 00:01:01,300
+It escrows every contribution and pays
+each round's recipient
+
+16
+00:01:01,300 --> 00:01:05,200
+in an order fixed at creation.
+
+17
+00:01:05,200 --> 00:01:09,800
+There's no admin key, and funds can only
+leave to the scheduled recipient
+
+18
+00:01:09,800 --> 00:01:13,300
+or back to a member as their own bond.
+
+19
+00:01:13,300 --> 00:01:16,200
+Even I can't touch the pot.
+
+20
+00:01:16,200 --> 00:01:20,500
+Our vision: group finance as easy
+as a group chat,
+
+21
+00:01:20,500 --> 00:01:25,200
+and as safe as code.
+
+22
+00:01:25,200 --> 00:01:31,000
+This is the live app on GIWA Sepolia,
+running on mock KRW.
+
+23
+00:01:31,000 --> 00:01:35,100
+An organizer sets the members in payout order,
+
+24
+00:01:35,100 --> 00:01:39,800
+the contribution, and the security bond.
+
+25
+00:01:39,800 --> 00:01:45,600
+With v1.1, they can also require
+verified members only
+
+26
+00:01:45,600 --> 00:01:49,300
+using GIWA Dojang.
+
+27
+00:01:49,300 --> 00:01:55,950
+On testnet, that uses GIWA Playground.
+
+28
+00:01:55,950 --> 00:02:00,300
+Playground data is here; on mainnet,
+it's designed for Upbit Korea verification —
+
+29
+00:02:00,300 --> 00:02:05,600
+so someone who takes an early pot
+
+30
+00:02:05,600 --> 00:02:12,200
+can't hide behind a throwaway wallet.
+
+31
+00:02:12,200 --> 00:02:18,200
+Here is a live verified circle on GIWA Sepolia.
+
+32
+00:02:18,200 --> 00:02:23,400
+You can see the Verified members badge,
+
+33
+00:02:23,400 --> 00:02:28,200
+three Dojang-verified members,
+
+34
+00:02:28,200 --> 00:02:31,300
+each posting a bond alongside
+a 300,000 mock KRW pot,
+
+35
+00:02:31,300 --> 00:02:35,000
+and the fixed payout order.
+Round one is already funded,
+
+36
+00:02:35,000 --> 00:02:39,100
+and the Close round countdown
+shows when the pot unlocks.
+
+37
+00:02:39,100 --> 00:02:44,000
+If anyone misses a round,
+their bond covers it automatically.
+
+38
+00:02:44,000 --> 00:02:47,800
+And on GIWA Explorer, you can inspect
+the contract source,
+
+39
+00:02:47,800 --> 00:02:54,100
+every join and contribution transaction.
+
+40
+00:02:54,100 --> 00:02:58,000
+Every step is public and verified on GIWA.
+
+41
+00:02:58,000 --> 00:03:01,200
+During testnet, Jjan is completely free.
+
+42
+00:03:01,200 --> 00:03:07,100
+At launch, our plan is a small payout fee
+written into each circle contract at creation —
+
+43
+00:03:07,100 --> 00:03:13,900
+shown before anyone joins,
+so it can never change or be redirected.
+
+44
+00:03:13,900 --> 00:03:17,200
+Revenue scales with savings volume, not ads.
+
+45
+00:03:17,200 --> 00:03:23,900
+Later, organizers can pay for automation
+like autopay and auto-closing rounds —
+
+46
+00:03:23,900 --> 00:03:28,300
+all after a full security audit
+and Korean legal review.
+
+47
+00:03:28,300 --> 00:03:34,900
+For go-to-market, we grow by group,
+not one user at a time.
+
+48
+00:03:34,900 --> 00:03:38,100
+One organizer brings a circle
+of three to ten people.
+
+49
+00:03:38,100 --> 00:03:42,000
+We start with crypto-native groups,
+
+50
+00:03:42,000 --> 00:03:47,300
+then Korean university clubs,
+workplaces, and creators —
+
+51
+00:03:47,300 --> 00:03:52,000
+because "Jjan without the risk"
+is a one-line story.
+
+52
+00:03:52,000 --> 00:03:56,900
+In Phase 4, we will ship one-tap joining
+with social login,
+
+53
+00:03:56,900 --> 00:04:00,300
+automatic round closing,
+and a security review —
+
+54
+00:04:00,300 --> 00:04:05,700
+targeting 20 independent circles, 60 users,
+and at least 70% completion,
+
+55
+00:04:05,700 --> 00:04:08,100
+all verified on-chain.
+
+56
+00:04:08,100 --> 00:04:10,900
+Jjan — finally without the risk.
+
+57
+00:04:10,900 --> 00:04:12,600
+Thank you for watching.
+

@@ -12,7 +12,8 @@ Built on **GIWA** (Upbit/Dunamu's OP Stack L2) because a club of many small, rec
 
 ## Live Resources
 
-* **YouTube Demo Video:** https://youtu.be/Ifl9NLPp6L8
+* **Phase 4 Pitch Video:** https://youtu.be/rWstc8t16OM
+* **MVP Demo Video (with live payout):** https://youtu.be/Ifl9NLPp6L8
 * **GitBook Product Documentation:** https://ritesh5969.gitbook.io/jjan-docs/
 * **Live MVP Application:** https://jjan-gamma.vercel.app/
 

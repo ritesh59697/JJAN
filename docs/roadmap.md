@@ -23,7 +23,7 @@ frontend, and deployment complete; 17/17 tests green including the solvency inva
 
 {% tab title="Then" %}
 * **Gas Sponsorship**: Paymasters sponsor user gas fees entirely on GIWA to provide a zero-gas onboarding experience.
-* **Yield Escrow**: Earn interest on idle escrow assets between rounds.
+* **Security Audit & Korean Legal Review**: Complete a third-party smart contract audit and Korean regulatory review prior to any mainnet or real-KRW launch.
 * **VRF Ordering**: Randomize payout schedules using on-chain entropy.
 * **Credit Rating**: Leverage `ReputationRegistry` history for credit scores.
 {% endtab %}

@@ -24,10 +24,18 @@ same mKRW. Its factory reads Verified Addresses from Dojang's `DojangScroll`
 
 ## Live demo circles
 
-Two circles on the v1 deployment you can inspect on the explorer, rather than
-taking our word for it. Both have run to completion.
+Three circles you can inspect directly on the explorer — one active v1.1 Dojang-verified circle and two completed v1 circles.
 
-### Three-member circle
+### Verified three-member circle (v1.1, GIWA Dojang)
+
+[`0x6E58025fA5848644315E9c7433B929FF969A5236`](https://sepolia-explorer.giwa.io/address/0x6E58025fA5848644315E9c7433B929FF969A5236)
+
+| | |
+| --- | --- |
+| Terms | 100,000 mKRW per round · 50,000 mKRW bond · 3 rounds · Verified members only (GIWA Dojang) |
+| Status | Active — 3 Dojang-verified demo members joined, Round 1 fully funded (300,000 mKRW pot) |
+
+### Three-member circle (v1)
 
 [`0x23b3B64C57E721D1f21Dcb429e7d709A9732A108`](https://sepolia-explorer.giwa.io/address/0x23b3B64C57E721D1f21Dcb429e7d709A9732A108)
 

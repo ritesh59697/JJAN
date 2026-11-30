@@ -216,7 +216,7 @@ function dot(slide, x, y, color) {
 
   card(s, 0.7, 2.25, 5.7, 3.9, PANEL2);
   s.addText("Every circle is a multi-round commitment", { x: 1.0, y: 2.5, w: 5.1, h: 0.8, fontFace: H, fontSize: 20, bold: true, color: TEXT, margin: 0, lineSpacingMultiple: 1.0 });
-  s.addText("A member who joins a 10-person circle has a reason to come back for ten rounds — retention isn't a growth hack we bolt on, it's the shape of the product. And one organizer onboards the whole group from a single link.", {
+  s.addText("A member who joins a 10-person circle has a reason to come back for ten rounds — retention isn't a growth hack we bolt on, it's the shape of the product. And one organizer brings an entire 3–10 person group at once.", {
     x: 1.0, y: 3.5, w: 5.1, h: 2.2, fontFace: B, fontSize: 15, color: MUTED, margin: 0, lineSpacingMultiple: 1.2,
   });
 
@@ -235,7 +235,28 @@ function dot(slide, x, y, color) {
   s.addNotes("Frame KRW-escrowed and completion-rate as the KPIs for Demo Day.");
 })();
 
-/* ---------------- Slide 8 — Market & GTM ---------------- */
+/* ---------------- Slide 8 — Business model ---------------- */
+(() => {
+  const s = p.addSlide(); base(s);
+  kicker(s, "Business model", GREEN);
+  title(s, "Free on testnet. Payout fee fixed at creation.");
+
+  const cards = [
+    ["Small payout fee (planned)", "Set in initialize() when a circle is created and shown before anyone joins — so it can never change or be redirected.", CORAL],
+    ["Paid organizer automation", "Optional autopay, automatic closeRound() keepers, reminders, and group history for recurring clubs.", GOLD],
+    ["Audit & legal review first", "Zero yield on escrowed funds to avoid custody risk. Security audit and Korean legal review before any real KRW.", GREEN],
+  ];
+  cards.forEach(([h, d, c], i) => {
+    const x = 0.7 + i * 4.05;
+    card(s, x, 2.35, 3.8, 3.7);
+    s.addShape(p.ShapeType.roundRect, { x: x + 0.3, y: 2.65, w: 0.5, h: 0.14, rectRadius: 0.07, fill: { color: c }, line: { type: "none" } });
+    s.addText(h, { x: x + 0.3, y: 2.95, w: 3.25, h: 0.9, fontFace: H, fontSize: 19, bold: true, color: TEXT, margin: 0, lineSpacingMultiple: 0.95 });
+    s.addText(d, { x: x + 0.3, y: 3.95, w: 3.25, h: 2.0, fontFace: B, fontSize: 13.5, color: MUTED, margin: 0, lineSpacingMultiple: 1.15 });
+  });
+  s.addNotes("Any fee is fixed in the circle contract at creation so it cannot contradict the non-custodial guarantee. Never earn yield on escrowed funds.");
+})();
+
+/* ---------------- Slide 9 — Market & GTM ---------------- */
 (() => {
   const s = p.addSlide(); base(s);
   kicker(s, "Market & go-to-market", GOLD);
@@ -269,32 +290,32 @@ function dot(slide, x, y, color) {
   s.addNotes("TODO for Ritesh: add a real TAM figure for Korean informal group finance if available.");
 })();
 
-/* ---------------- Slide 9 — Roadmap ---------------- */
+/* ---------------- Slide 10 — Roadmap ---------------- */
 (() => {
   const s = p.addSlide(); base(s);
-  kicker(s, "Roadmap");
+  kicker(s, "Roadmap & Phase 4 targets");
   title(s, "From a verified MVP to a group-finance platform");
 
   s.addShape(p.ShapeType.line, { x: 1.0, y: 3.5, w: 11.3, h: 0, line: { color: LINE, width: 2 } });
   const phases = [
-    ["Now", "Trustless rotating savings, live & verified on GIWA testnet.", CORAL, true],
-    ["Next", "Social-login onboarding · missed-round insurance pool · a real KRW stablecoin.", GOLD, false],
-    ["Then", "Yield on idle escrow · VRF payout ordering · credit scoring from on-chain reputation.", GREEN, false],
+    ["Now", "Trustless kye & Dojang verification, live & verified on GIWA Sepolia.", CORAL, true],
+    ["Phase 4", "1-tap join, social login, auto-close & audit. Targets: 20 circles · 60 users · ≥70% completion.", GOLD, false],
+    ["Next", "Security audit, Korean legal review, and a real KRW stablecoin.", GREEN, false],
     ["Scale", "Group buying, community insurance & club treasuries on the same primitive.", WHITE, false],
   ];
   phases.forEach(([h, d, c, done], i) => {
     const x = 1.0 + i * 2.95;
     s.addShape(p.ShapeType.ellipse, { x: x - 0.16, y: 3.34, w: 0.32, h: 0.32, fill: { color: c }, line: { color: BG, width: 3 } });
     const up = i % 2 === 0;
-    const cy = up ? 1.95 : 3.95;
-    card(s, x - 0.15, cy, 2.7, 1.4);
-    s.addText(h, { x: x + 0.05, y: cy + 0.15, w: 2.3, h: 0.4, fontFace: H, fontSize: 17, bold: true, color: c, margin: 0 });
-    s.addText(d, { x: x + 0.05, y: cy + 0.58, w: 2.35, h: 0.8, fontFace: B, fontSize: 11.5, color: MUTED, margin: 0, lineSpacingMultiple: 1.1 });
+    const cy = up ? 1.85 : 3.95;
+    card(s, x - 0.15, cy, 2.75, 1.55);
+    s.addText(h, { x: x + 0.05, y: cy + 0.14, w: 2.35, h: 0.38, fontFace: H, fontSize: 17, bold: true, color: c, margin: 0 });
+    s.addText(d, { x: x + 0.05, y: cy + 0.55, w: 2.4, h: 0.92, fontFace: B, fontSize: 11.5, color: MUTED, margin: 0, lineSpacingMultiple: 1.08 });
   });
-  s.addNotes("v1 is real and shipped; everything right of 'Now' is the fundable roadmap.");
+  s.addNotes("v1.1 is real and shipped; Phase 4 targets are 20 independent circles, 60 users, and >=70% completion.");
 })();
 
-/* ---------------- Slide 10 — Ask / close ---------------- */
+/* ---------------- Slide 11 — Ask / close ---------------- */
 (() => {
   const s = p.addSlide(); base(s);
   // ring motif echo
@@ -307,7 +328,7 @@ function dot(slide, x, y, color) {
   const asks = [
     ["Grant & program support", "To grow circles and reach production stage."],
     ["Upbit wallet integration", "Fund circles directly from an Upbit balance."],
-    ["Demo Day at Korea Blockchain Week", "Put trustless kye in front of Korea's builders."],
+    ["Security audit & legal review", "Complete contract audit and Korean compliance before mainnet."],
   ];
   asks.forEach(([h, d], i) => {
     const y = 3.15 + i * 1.05;
@@ -324,7 +345,7 @@ function dot(slide, x, y, color) {
   s.addText([{ text: "@Ritesh5969", options: { color: TEXT, bold: true } }], { x: 8.65, y: 5.25, w: 3.6, h: 0.35, fontFace: B, fontSize: 14, margin: 0 });
   s.addText("Contact: riteshwork5969@gmail.com", { x: 8.65, y: 5.65, w: 3.7, h: 0.4, fontFace: B, fontSize: 11.5, italic: true, color: MUTED, margin: 0 });
 
-  s.addText("Live on GIWA Sepolia  ·  sepolia-explorer.giwa.io", { x: 0.7, y: 6.85, w: 11, h: 0.4, fontFace: B, fontSize: 13, color: GREEN, margin: 0 });
+  s.addText("jjan-gamma.vercel.app  ·  github.com/ritesh59697/JJAN  ·  ritesh5969.gitbook.io/jjan-docs  ·  @Ritesh5969", { x: 0.7, y: 6.85, w: 12.0, h: 0.4, fontFace: B, fontSize: 12, color: GREEN, margin: 0 });
   s.addNotes("Close on the ask.");
 })();
 
