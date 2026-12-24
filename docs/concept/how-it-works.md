@@ -49,6 +49,23 @@ Circles made before version 1.2 keep their old rules: joining takes an approval 
 second transaction, and there is no exit before the start. They still open in the app,
 with a note that says so.
 
+## What you see in the app
+
+The app opens with the one thing you should do next, for example pay this round, and one
+button for it. Your other circles are below. Each one has a small table with the friends in
+payout order, who has paid and whose turn it is. Finished circles are folded away.
+
+* **An invite takes three short steps**: who is at the table, how much and how often, and a
+  last check. An invite made in the app is for 2 to 12 people.
+* **Every circle has its own link**, so it can be saved or reloaded. The link only shows the
+  circle. It gives nobody a seat.
+* **The app asks before it closes a round someone has not paid.** It names them first. This
+  is a warning in the app and not a rule in the contract: once the time is up, anyone can
+  close the round.
+* **After a payout** the circle's page says who got the last pot.
+* **Nicknames** can only be read with the invite link. The app keeps them in the browser that
+  opened it. In any other browser a friend shows as the last four characters of their wallet.
+
 ## What makes it trustless
 
 * **The pot is never in a person's hands.** Contributions sit in the contract's
