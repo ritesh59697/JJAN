@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useAccount, useConnect, useDisconnect, useChainId, useSwitchChain } from "wagmi";
+import { useAccount, useConnect, useConfig, useChainId, useSwitchChain, type Config } from "wagmi";
+import { disconnect } from "wagmi/actions";
 import { giwaTestnet } from "@/lib/chain";
 import { useTranslation } from "@/lib/i18n";
 import { IconChevronDown } from "./icons";
@@ -11,11 +12,17 @@ export const CONNECT_FAILED = "jjan_connect_failed";
 export type ConnectProblem = "none" | "other"; // no wallet in this browser, or something else
 const report = (detail: ConnectProblem) => window.dispatchEvent(new CustomEvent(CONNECT_FAILED, { detail }));
 
+/** One wallet can end up saved twice: as the browser's wallet and as the one that announced
+ *  itself. Removing only one leaves the page unable to connect again until a reload. */
+async function disconnectAll(config: Config) {
+  for (let left = config.connectors.length; left > 0 && config.state.current; left--) await disconnect(config);
+}
+
 export function Connect() {
   const { t } = useTranslation();
   const { address, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
-  const { disconnect } = useDisconnect();
+  const config = useConfig();
   const chainId = useChainId();
   const { switchChain } = useSwitchChain();
 
@@ -45,8 +52,12 @@ export function Connect() {
           else report("none");
         },
       });
+    const start = async () => {
+      if (config.state.status === "disconnected") await disconnectAll(config); // clear a leftover
+      open(0);
+    };
     return (
-      <button onClick={() => open(0)} disabled={isPending}>
+      <button onClick={start} disabled={isPending}>
         {isPending ? t.wallet.connecting : t.wallet.connect}
       </button>
     );
@@ -78,7 +89,7 @@ export function Connect() {
           <button
             className="disconnect-btn"
             onClick={() => {
-              disconnect();
+              void disconnectAll(config);
               setIsDropdownOpen(false);
             }}
           >
