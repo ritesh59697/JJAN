@@ -3,6 +3,7 @@ pragma solidity 0.8.24;
 
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Permit.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 interface IReputationRegistry {
@@ -121,6 +122,21 @@ contract Circle is ReentrancyGuard {
 
     /// @notice Join the circle by posting the required bond. Only invited addresses.
     function join() external nonReentrant {
+        _join();
+    }
+
+    /// @notice Join with one signature and one transaction, for tokens with EIP-2612
+    ///         permit. The signed `value` can cover the bond and every round, so
+    ///         contribute() needs no further approval.
+    /// @dev The permit result is ignored on purpose: anyone can submit a permit they see
+    ///      in the mempool, which would make a second submit revert. What decides is the
+    ///      allowance, and _join() fails if that is too small.
+    function joinWithPermit(uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external nonReentrant {
+        try IERC20Permit(address(token)).permit(msg.sender, address(this), value, deadline, v, r, s) {} catch {}
+        _join();
+    }
+
+    function _join() internal {
         require(initialized && !started, "join closed");
         require(_invited(msg.sender), "not invited");
         require(!isMember[msg.sender], "already joined");
