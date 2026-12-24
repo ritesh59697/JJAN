@@ -22,6 +22,11 @@ export const factories: Address[] = [
     .filter(Boolean) as Address[]),
 ];
 
+// Wallets we run ourselves. Any circle with one of them is labelled a team demo, so nobody
+// mistakes it for outside use.
+const team = new Set((process.env.NEXT_PUBLIC_TEAM_WALLETS ?? "").toLowerCase().split(",").map((a) => a.trim()).filter(Boolean));
+export const isTeamCircle = (members: Address[]) => members.some((m) => team.has(m.toLowerCase()));
+
 // True until `NEXT_PUBLIC_FACTORY` is set; the UI degrades to a "not wired yet"
 // notice instead of firing reads at the zero address.
 export const NOT_DEPLOYED =

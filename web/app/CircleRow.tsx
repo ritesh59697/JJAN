@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAccount, useReadContracts } from "wagmi";
 import { type Address } from "viem";
-import { abis } from "@/lib/contracts";
+import { abis, isTeamCircle } from "@/lib/contracts";
 import { useToken } from "@/lib/token";
 import { IconArrowRight, IconCheck, IconClose } from "./icons";
 import { useTranslation } from "@/lib/i18n";
@@ -82,6 +82,7 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
             <span className="mono" style={{ fontSize: "14px", marginRight: "8px" }}>{short(circle)}</span>
           )}
           {verifiedOnly && <span className="tagchip verified"><IconCheck size={10} /> {t.row.verifiedChip}</span>}
+          {isTeamCircle(members) && <span className="tagchip">{t.row.teamDemo}</span>}
           {isMine && <span className="tagchip">{t.row.youreIn}</span>}
           {myTurn && <span className="tagchip turn">{t.row.yourTurn} <IconArrowRight size={11} /></span>}
         </div>

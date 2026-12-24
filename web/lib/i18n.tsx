@@ -240,6 +240,7 @@ export const translations = {
       renamePlaceholder: "Name this circle…",
     },
     row: {
+      teamDemo: "Team demo",
       youreIn: "You're in",
       yourTurn: "Your turn",
       forming: "Forming",
@@ -271,7 +272,7 @@ export const translations = {
     // Korean in landing, news and practice needs a check by a Korean speaker
     landing: {
       h1a: "친구들과 함께 모으고,",
-      h1b: "곗돈은 컨트랙트가 맡아요.",
+      h1b: "돈은 컨트랙트가 맡아요.",
       lead: "짠은 온체인 계모임이에요. 회차마다 모두가 같은 돈을 내고 한 명이 곗돈을 받아요. 순서는 아무도 바꿀 수 없고, 계주가 돈을 만지는 일도 없어요.",
       tryBtn: "연습 계모임 해보기",
       appBtn: "앱 열기",
@@ -495,6 +496,7 @@ export const translations = {
       renamePlaceholder: "곗방 이름 지정…",
     },
     row: {
+      teamDemo: "팀 데모",
       youreIn: "참여 중",
       yourTurn: "내 수령 차례",
       forming: "멤버 모집 중",

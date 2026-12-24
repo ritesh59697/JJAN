@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useAccount, useBlock, useReadContract, useReadContracts } from "wagmi";
 import { useTx } from "@/lib/useTx";
 import { type Address } from "viem";
-import { abis } from "@/lib/contracts";
+import { abis, isTeamCircle } from "@/lib/contracts";
 import { useToken } from "@/lib/token";
 import { JoinActions } from "./JoinActions";
 import { Table } from "./Table";
@@ -223,6 +223,7 @@ export function CircleDetail({
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <h2 style={{ margin: 0 }}>{localName || `Circle ${short(circle)}`}</h2>
+              {isTeamCircle(members) && <span className="tagchip">{t.row.teamDemo}</span>}
               {verifiedOnly && <span className="tagchip verified"><IconCheck size={10} /> {t.row.verifiedChip}</span>}
               <button
                 onClick={() => setIsEditingName(true)}
