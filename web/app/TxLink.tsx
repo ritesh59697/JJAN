@@ -16,7 +16,7 @@ export function TxLink({ hash, label = "View on GIWA explorer" }: { hash?: `0x${
       onClick={(e) => e.stopPropagation()}
     >
       {label}
-      <IconArrowUpRight size={13} />
+      <IconArrowUpRight size={16} />
     </a>
   );
 }

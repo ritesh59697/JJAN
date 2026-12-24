@@ -7,6 +7,8 @@ export type Language = "en" | "ko";
 export const translations = {
   en: {
     topBar: {
+      toDark: "Switch to dark mode",
+      toLight: "Switch to light mode",
       howItWorks: "How it works",
       faq: "Questions",
       docs: "Docs",
@@ -262,6 +264,8 @@ export const translations = {
   },
   ko: {
     topBar: {
+      toDark: "어두운 화면으로 바꾸기",
+      toLight: "밝은 화면으로 바꾸기",
       howItWorks: "이용 방법",
       faq: "질문",
       docs: "문서",

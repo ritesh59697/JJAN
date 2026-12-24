@@ -7,6 +7,7 @@ import { NOT_DEPLOYED } from "@/lib/contracts";
 import { useTranslation } from "@/lib/i18n";
 import { Connect } from "./Connect";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL ?? "https://ritesh5969.gitbook.io/jjan-docs/";
 
@@ -35,6 +36,7 @@ export function TopBar() {
         </nav>
       )}
       <div className="topbar-end">
+        <ThemeSwitcher />
         <LanguageSwitcher />
         {/* A visitor on the home page has nothing to connect for yet. */}
         {home && !isConnected ? <Link className="btn small" href="/dashboard">{t.landing.appBtn}</Link> : <Connect />}

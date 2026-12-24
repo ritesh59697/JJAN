@@ -207,7 +207,7 @@ export function CircleDetail({
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 placeholder={t.detail.renamePlaceholder}
-                style={{ fontSize: "16px", padding: "6px 12px", width: "auto", maxWidth: "240px" }}
+                style={{ fontSize: "16px", padding: "8px 12px", width: "auto", maxWidth: "240px" }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") saveName();
                   if (e.key === "Escape") {
@@ -217,18 +217,18 @@ export function CircleDetail({
                 }}
                 autoFocus
               />
-              <button onClick={saveName} className="chip-btn" style={{ padding: "6px 12px" }}>{t.detail.saveBtn}</button>
-              <button onClick={() => { setNameInput(localName); setIsEditingName(false); }} className="chip-btn ghost" style={{ padding: "6px 12px" }}>{t.detail.cancelBtn}</button>
+              <button onClick={saveName} className="chip-btn" style={{ padding: "8px 12px" }}>{t.detail.saveBtn}</button>
+              <button onClick={() => { setNameInput(localName); setIsEditingName(false); }} className="chip-btn ghost" style={{ padding: "8px 12px" }}>{t.detail.cancelBtn}</button>
             </div>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <h2 style={{ margin: 0 }}>{localName || `Circle ${short(circle)}`}</h2>
               {isTeamCircle(members) && <span className="tagchip">{t.row.teamDemo}</span>}
-              {verifiedOnly && <span className="tagchip verified"><IconCheck size={10} /> {t.row.verifiedChip}</span>}
+              {verifiedOnly && <span className="tagchip verified"><IconCheck size={12} /> {t.row.verifiedChip}</span>}
               <button
                 onClick={() => setIsEditingName(true)}
                 className="chip-btn"
-                style={{ padding: "2px 8px", fontSize: "11px", height: "auto" }}
+                style={{ padding: "0 12px" }}
               >
                 {t.detail.renameBtn}
               </button>
@@ -238,7 +238,7 @@ export function CircleDetail({
         <span className={`pill ${started && !finished ? "ok" : ""}`} style={{ flexShrink: 0 }}>{status}</span>
       </div>
       <a className="link mono" href={`${giwaTestnet.blockExplorers.default.url}/address/${circle}`} target="_blank" rel="noreferrer">
-        {short(circle)} <IconArrowUpRight size={13} />
+        {short(circle)} <IconArrowUpRight size={16} />
       </a>
 
       <div className="circle-view">
@@ -263,7 +263,7 @@ export function CircleDetail({
             <div><div className="n">{fmt(contribution !== undefined && contribution !== null ? contribution * BigInt(members.length) : undefined)}</div><div className="l">{t.detail.potRound}</div></div>
             <div><div className="n">{fmt(bond)}</div><div className="l">{t.detail.bond}</div></div>
           </div>
-          <div style={{ height: 18 }} />
+          <div style={{ height: 16 }} />
       {warning && (
         <p className="notice bad" role="alert">
           {warning}

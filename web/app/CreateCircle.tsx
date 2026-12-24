@@ -189,9 +189,9 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
         )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "8px", marginBottom: "16px" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px", marginBottom: "16px" }}>
         {members.map((val, idx) => (
-          <div key={idx} style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <div key={idx} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
             <span className="mono" style={{ fontSize: "13px", color: "var(--muted)", width: "24px", textAlign: "right" }}>
               #{idx + 1}
             </span>
@@ -214,7 +214,7 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
                 {verified[val.trim().toLowerCase()] === undefined
                   ? "…"
                   : verified[val.trim().toLowerCase()]
-                  ? (<><IconCheck size={10} /> {t.create.verified}</>)
+                  ? (<><IconCheck size={12} /> {t.create.verified}</>)
                   : t.create.notVerified}
               </span>
             )}
@@ -226,7 +226,7 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
                   const next = members.filter((_, i) => i !== idx);
                   setMembers(next);
                 }}
-                style={{ padding: "10px", width: "42px", height: "42px", flexShrink: 0, display: "inline-flex", justifyContent: "center", alignItems: "center" }}
+                style={{ padding: 0, width: "44px", height: "44px", flexShrink: 0, display: "inline-flex", justifyContent: "center", alignItems: "center" }}
                 title="Remove member"
               >
                 <IconClose size={16} />
@@ -256,7 +256,7 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
             />
             <span>{t.create.verifiedOnlyLabel}</span>
           </label>
-          <p className="sub" style={{ margin: "4px 0 0 26px" }}>
+          <p className="sub" style={{ margin: "4px 0 0 28px" }}>
             {t.create.verifiedOnlyDesc}{" "}
             <a href={DOJANG_VERIFY_URL} target="_blank" rel="noreferrer">{t.create.getVerified}</a>
           </p>

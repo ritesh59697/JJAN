@@ -29,8 +29,8 @@ export function Table({ seats, children, flow, label }: { seats: Seat[]; childre
           <li key={s.id} className={`seat ${s.state} ${s.isNext ? "next" : ""} ${s.isDone ? "done" : ""}`} style={at(i)}>
             <span className="seat-face">
               {i + 1}
-              {s.state === "paid" && <b className="seat-mark"><IconCheck size={11} /></b>}
-              {s.state === "missed" && <b className="seat-mark bad"><IconClose size={11} /></b>}
+              {s.state === "paid" && <b className="seat-mark"><IconCheck size={12} /></b>}
+              {s.state === "missed" && <b className="seat-mark bad"><IconClose size={12} /></b>}
             </span>
             <span className="seat-name">{s.name}</span>
           </li>

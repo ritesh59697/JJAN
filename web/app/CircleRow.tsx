@@ -75,16 +75,16 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
         <div className="ci-top">
           {localName ? (
             <>
-              <span style={{ fontWeight: 700, marginRight: "6px" }}>{localName}</span>
-              <span className="mono" style={{ fontSize: "11px", color: "var(--muted)", marginRight: "8px" }}>({short(circle)})</span>
+              <span style={{ fontWeight: 500, marginRight: "8px" }}>{localName}</span>
+              <span className="mono" style={{ fontSize: "12px", color: "var(--muted)", marginRight: "8px" }}>({short(circle)})</span>
             </>
           ) : (
             <span className="mono" style={{ fontSize: "14px", marginRight: "8px" }}>{short(circle)}</span>
           )}
-          {verifiedOnly && <span className="tagchip verified"><IconCheck size={10} /> {t.row.verifiedChip}</span>}
+          {verifiedOnly && <span className="tagchip verified"><IconCheck size={12} /> {t.row.verifiedChip}</span>}
           {isTeamCircle(members) && <span className="tagchip">{t.row.teamDemo}</span>}
           {isMine && <span className="tagchip">{t.row.youreIn}</span>}
-          {myTurn && <span className="tagchip turn">{t.row.yourTurn} <IconArrowRight size={11} /></span>}
+          {myTurn && <span className="tagchip turn">{t.row.yourTurn} <IconArrowRight size={12} /></span>}
         </div>
         <div className="ci-meta">
           {loading ? (
@@ -130,7 +130,7 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
             }}
             title={t.row.hide}
           >
-            <IconClose size={14} />
+            <IconClose size={16} />
           </button>
         )}
         <span className="ci-open">{t.row.open} <IconArrowRight /></span>

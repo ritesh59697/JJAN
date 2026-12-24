@@ -99,7 +99,7 @@ export function InviteOrganizer({
             <span className="moves">
               <button className="icon-btn" aria-label={t.invite.up} disabled={i === 0} onClick={() => move(i, -1)}><IconArrowUp /></button>
               <button className="icon-btn" aria-label={t.invite.down} disabled={i === order.length - 1} onClick={() => move(i, 1)}><IconArrowDown /></button>
-              <button className="icon-btn" aria-label={t.invite.remove} onClick={() => setOrder(order.filter((o) => o !== a))}><IconClose size={14} /></button>
+              <button className="icon-btn" aria-label={t.invite.remove} onClick={() => setOrder(order.filter((o) => o !== a))}><IconClose size={16} /></button>
             </span>
           </li>
         ))}

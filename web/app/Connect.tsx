@@ -59,7 +59,7 @@ export function Connect() {
           aria-expanded={isDropdownOpen}
         >
           {short(address)}
-          <IconChevronDown size={11} className={`chevron-icon ${isDropdownOpen ? "open" : ""}`} />
+          <IconChevronDown size={12} className={`chevron-icon ${isDropdownOpen ? "open" : ""}`} />
         </button>
       </div>
 

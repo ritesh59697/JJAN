@@ -2,41 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { IconSun, IconMoon, IconMonitor } from "./icons";
+import { useTranslation } from "@/lib/i18n";
+import { IconSun, IconMoon } from "./icons";
 
-const OPTIONS = [
-  { value: "light", label: "Light", Icon: IconSun },
-  { value: "dark", label: "Dark", Icon: IconMoon },
-  { value: "system", label: "System", Icon: IconMonitor },
-] as const;
-
-// Segmented light / dark / system control. `theme` is undefined on the server and
-// on the first client render, so nothing is marked active until we've mounted —
-// otherwise the server HTML and the hydrated markup disagree.
+/** One button: light to dark and back. The site follows the device until it is pressed, and
+ *  follows it again once the choice matches the device. */
 export function ThemeSwitcher() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, systemTheme, setTheme } = useTheme();
+  const { t } = useTranslation();
+  // The theme is unknown on the server, so the icon waits for the first client render.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-
+  const next = resolvedTheme === "dark" ? "light" : "dark";
+  const label = next === "dark" ? t.topBar.toDark : t.topBar.toLight;
   return (
-    <div className="theme-switch" role="radiogroup" aria-label="Color theme">
-      {OPTIONS.map(({ value, label, Icon }) => {
-        const active = mounted && theme === value;
-        return (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            aria-label={label}
-            title={label}
-            className={`theme-opt ${active ? "active" : ""}`}
-            onClick={() => setTheme(value)}
-          >
-            <Icon size={15} />
-          </button>
-        );
-      })}
-    </div>
+    <button type="button" className="theme-btn" aria-label={mounted ? label : undefined} title={mounted ? label : undefined} onClick={() => setTheme(next === systemTheme ? "system" : next)}>
+      {mounted && (next === "dark" ? <IconMoon size={18} /> : <IconSun size={18} />)}
+    </button>
   );
 }
