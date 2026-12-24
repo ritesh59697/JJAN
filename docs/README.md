@@ -14,7 +14,7 @@ Built on **GIWA** — Upbit/Dunamu's Ethereum L2 — because a club of many smal
 recurring payments only feels good on a fast, near-free chain.
 
 {% hint style="success" %}
-**Live and verified on GIWA Sepolia today.** Four contracts deployed and
+**Live and verified on GIWA Sepolia today.** Four contracts deployed
 with verified source code, and a solvency invariant that held across 128,000 randomized calls. See
 [Deployed contracts](deployment/deployed-contracts.md).
 {% endhint %}
