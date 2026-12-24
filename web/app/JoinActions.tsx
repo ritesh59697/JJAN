@@ -1,6 +1,7 @@
 "use client";
 
-import { useAccount, usePublicClient, useReadContracts, useSignTypedData } from "wagmi";
+import { useAccount, usePublicClient, useSignTypedData } from "wagmi";
+import { useReads } from "@/lib/reads";
 import { parseSignature, type Address } from "viem";
 import { abis } from "@/lib/contracts";
 import { permitTypes, useToken } from "@/lib/token";
@@ -22,7 +23,7 @@ export function JoinActions({
   const { signTypedDataAsync } = useSignTypedData();
   const { permitDomain, fmt, symbol, isLoading } = useToken(token);
   const base = { address: token, abi: abis.mkrw as any } as const;
-  const { data, refetch } = useReadContracts({
+  const { data, refetch } = useReads({
     contracts: [
       { ...base, functionName: "balanceOf", args: [address] },
       { ...base, functionName: "allowance", args: [address, circle] },

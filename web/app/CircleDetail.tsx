@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAccount, useBlock, useReadContract, useReadContracts } from "wagmi";
+import { useAccount, useBlock, useReadContract } from "wagmi";
+import { useReads } from "@/lib/reads";
 import { useTx } from "@/lib/useTx";
 import { type Address } from "viem";
 import { abis, isTeamCircle } from "@/lib/contracts";
@@ -60,7 +61,7 @@ export function CircleDetail({
     window.dispatchEvent(new Event("jjan_name_update"));
   };
 
-  const { data, refetch } = useReadContracts({
+  const { data, refetch } = useReads({
     contracts: [
       { ...base, functionName: "members" },
       { ...base, functionName: "contribution" },
@@ -97,11 +98,11 @@ export function CircleDetail({
   const isOldCircle = data?.[10]?.status === "failure";
 
   // Count seats from isMember, not from the bond total: that breaks when the bond is 0.
-  const { data: joinedData, refetch: refetchJoined } = useReadContracts({
+  const { data: joinedData, refetch: refetchJoined } = useReads({
     contracts: members.map((m) => ({ ...base, functionName: "isMember", args: [m] })),
     query: { enabled: members.length > 0 && started === false, refetchInterval: 3000 },
   });
-  const { data: paidData } = useReadContracts({
+  const { data: paidData, refetch: refetchPaid } = useReads({
     contracts: members.map((m) => ({ ...base, functionName: "paid", args: [BigInt(currentRound), m] })),
     query: { enabled: members.length > 0 && started === true && !finished, refetchInterval: 3000 },
   });
@@ -133,42 +134,25 @@ export function CircleDetail({
     return `${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
-  const { data: isMemberOfCircle, refetch: refetchIsMember } = useReadContract({
-    ...base,
-    functionName: "isMember",
-    args: address ? [address] : undefined,
-    query: { enabled: !!address },
+  // Refreshed like the rest: this wallet may have joined or paid from another tab.
+  const { data: mine, refetch: refetchMine } = useReads({
+    contracts: [
+      { ...base, functionName: "isMember", args: [address] },
+      { ...base, functionName: "bondOf", args: [address] },
+      { address: token, abi: abis.mkrw as any, functionName: "allowance", args: [address, circle] },
+    ],
+    query: { enabled: !!address && !!token, refetchInterval: 3000 },
   });
-
-  const { data: allowance, refetch: refetchAllowance } = useReadContract({
-    address: token,
-    abi: abis.mkrw as any,
-    functionName: "allowance",
-    args: address ? [address, circle] : undefined,
-    query: { enabled: !!address && !!token },
-  });
-
-  const { data: paidThisRound, refetch: refetchPaid } = useReadContract({
-    ...base,
-    functionName: "paid",
-    args: address ? [BigInt(currentRound), address] : undefined,
-    query: { enabled: !!address && started === true },
-  });
-
-  const { data: myBond, refetch: refetchMyBond } = useReadContract({
-    ...base,
-    functionName: "bondOf",
-    args: address ? [address] : undefined,
-    query: { enabled: !!address },
-  });
+  const isMemberOfCircle = mine?.[0]?.result as boolean | undefined;
+  const myBond = mine?.[1]?.result as bigint | undefined;
+  const paidThisRound = paidData?.[members.findIndex((m) => m.toLowerCase() === address?.toLowerCase())]?.result as boolean | undefined;
+  const allowance = mine?.[2]?.result as bigint | undefined;
 
   const refreshAll = () => {
     refetch();
-    refetchIsMember();
-    refetchJoined();
-    refetchAllowance();
-    refetchPaid();
-    refetchMyBond();
+    if (started) refetchPaid();
+    else refetchJoined();
+    refetchMine();
   };
   const { run, busy, hash, error } = useTx(refreshAll);
 

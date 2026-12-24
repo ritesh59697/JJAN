@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAccount, useChainId, useReadContract, useReadContracts, useSwitchChain } from "wagmi";
+import { useAccount, useChainId, useReadContract, useSwitchChain } from "wagmi";
+import { useReads } from "@/lib/reads";
 import { zeroAddress, type Address } from "viem";
 import { abis } from "@/lib/contracts";
 import { giwaTestnet } from "@/lib/chain";
@@ -76,7 +77,7 @@ function InviteView({ link, onNewLink }: { link: InviteLink; onNewLink: (l: Invi
     ...base, functionName: "askCount", args: [id], query: { refetchInterval: locked ? false : POLL },
   });
   const pages = Math.ceil(Number(count ?? 0n) / Number(PAGE));
-  const { data: askPages, refetch: refetchAsks } = useReadContracts({
+  const { data: askPages, refetch: refetchAsks } = useReads({
     contracts: Array.from({ length: pages }, (_, i) => ({ ...base, functionName: "asks", args: [id, BigInt(i) * PAGE, PAGE] })),
     query: { enabled: pages > 0 },
   });

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useAccount, useReadContract, useReadContracts } from "wagmi";
+import { useAccount, useReadContract } from "wagmi";
+import { useReads } from "@/lib/reads";
 import { zeroAddress } from "viem";
 import { abis, addresses } from "@/lib/contracts";
 import { inviteUrl, recallLink, type Invite } from "@/lib/invite";
@@ -19,7 +20,7 @@ export function MyInvites() {
     .map((id) => recallLink(addresses.factory, id))
     .filter((l) => l !== null)
     .reverse();
-  const { data } = useReadContracts({
+  const { data } = useReads({
     contracts: known.flatMap((l) => [
       { ...base, functionName: "invite", args: [l.id] },
       { ...base, functionName: "askCount", args: [l.id] },

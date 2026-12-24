@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAccount, useReadContracts } from "wagmi";
+import { useAccount } from "wagmi";
+import { useReads } from "@/lib/reads";
 import { type Address } from "viem";
 import { abis, isTeamCircle } from "@/lib/contracts";
 import { useToken } from "@/lib/token";
@@ -31,7 +32,7 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
   }, [circle]);
   const base = { address: circle, abi: abis.circle as any } as const;
 
-  const { data } = useReadContracts({
+  const { data } = useReads({
     contracts: [
       { ...base, functionName: "members" },
       { ...base, functionName: "contribution" },

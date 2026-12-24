@@ -1,14 +1,14 @@
 "use client";
 
 import { formatUnits, parseUnits, type Address } from "viem";
-import { useReadContracts } from "wagmi";
+import { useReads } from "@/lib/reads";
 import { abis } from "./contracts";
 
 /** Reads what the token itself says: decimals, symbol, and whether it takes signed
  *  approvals (EIP-2612). The mKRW used by circles before 1.2 does not. */
 export function useToken(token?: Address) {
   const base = { address: token, abi: abis.mkrw as any } as const;
-  const { data, isLoading } = useReadContracts({
+  const { data, isLoading } = useReads({
     contracts: [
       { ...base, functionName: "decimals" },
       { ...base, functionName: "symbol" },

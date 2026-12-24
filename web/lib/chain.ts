@@ -18,5 +18,11 @@ export const giwaTestnet = defineChain({
       url: process.env.NEXT_PUBLIC_GIWA_EXPLORER_URL ?? "https://sepolia-explorer.giwa.io",
     },
   },
+  // Multicall3: lets a page read everything it shows in one request.
+  contracts: {
+    multicall3: {
+      address: (process.env.NEXT_PUBLIC_MULTICALL3 ?? "0xcA11bde05977b3631167028862bE2a173976CA11") as `0x${string}`,
+    },
+  },
   testnet: true,
 });

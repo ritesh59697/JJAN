@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAccount, useReadContracts, useChainId, useSwitchChain } from "wagmi";
+import { useAccount, useChainId, useSwitchChain } from "wagmi";
+import { useReads } from "@/lib/reads";
 import type { Address } from "viem";
 import { abis, factories, NOT_DEPLOYED } from "@/lib/contracts";
 import { giwaTestnet } from "@/lib/chain";
@@ -55,7 +56,7 @@ export default function Dashboard() {
   const settling = !mounted || status === "connecting" || status === "reconnecting";
 
   // Newest factory first, newest circle first inside each.
-  const { data: circles, refetch } = useReadContracts({
+  const { data: circles, refetch } = useReads({
     contracts: factories.map((address) => ({ address, abi: abis.factory as any, functionName: "allCircles" })),
     query: { enabled: !NOT_DEPLOYED && isConnected && !wrongChain },
   });

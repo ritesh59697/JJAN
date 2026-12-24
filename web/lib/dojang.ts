@@ -6,7 +6,7 @@
 // except where users go to get verified.
 
 import { parseAbi, isAddress, getAddress, zeroAddress, type Address, type Hex } from "viem";
-import { useReadContracts } from "wagmi";
+import { useReads } from "@/lib/reads";
 import { abis, addresses } from "./contracts";
 
 export const dojangAbi = parseAbi([
@@ -29,7 +29,7 @@ export type DojangConfig = { verifier: Address; attesterId: Hex };
 /** The factory's Dojang config, or null if it doesn't support verified circles. */
 export function useFactoryDojang() {
   const factory = { address: addresses.factory, abi: abis.factory as any } as const;
-  const { data, isLoading } = useReadContracts({
+  const { data, isLoading } = useReads({
     contracts: [
       { ...factory, functionName: "verifier" },
       { ...factory, functionName: "attesterId" },
@@ -47,7 +47,7 @@ export function useVerifiedMap(accounts: string[], config: DojangConfig | null) 
   const valid = Array.from(
     new Set(accounts.map((a) => a.trim()).filter((a) => isAddress(a, { strict: false })).map((a) => getAddress(a)))
   );
-  const { data } = useReadContracts({
+  const { data } = useReads({
     contracts: valid.map((a) => ({
       address: config?.verifier,
       abi: dojangAbi,

@@ -4,12 +4,13 @@
 //   OUT              folder for screenshots
 //   OLD_MKRW         the mKRW used by older circles, NEXT_PUBLIC_LEGACY_FACTORIES from cache/local/web.env
 //   PART             path (invite to withdraw), old (v1 and v1.1 circles), or empty for both
+//   BUSY             optional, share of reads to refuse with a 429, for example 0.4
 // Drives the real app in four separate browsers against the local fork.
 import { createRequire } from "module";
 const require = createRequire(process.env.PLAYWRIGHT_FROM + "/");
 const { chromium } = require("playwright-core");
 import { execSync } from "child_process";
-const RPC = "http://127.0.0.1:8546", APP = "http://localhost:3006", OUT = process.env.OUT;
+const RPC = "http://127.0.0.1:8546", APP = "http://localhost:3006", OUT = process.env.OUT, BUSY = Number(process.env.BUSY ?? 0);
 const rpc = async (method, params = []) => {
   const r = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json();
   if (r.error) throw new Error(r.error.message); return r.result;
@@ -32,10 +33,14 @@ async function person(name, addr, mobile = true) {
       return r.result;
     } };
   }, { addr, RPC });
+  if (BUSY) await ctx.route(RPC + "/**", (r) => {
+    const refuse = /^eth_(call|getBlock|blockNumber|getTransactionReceipt)/.test(r.request().postDataJSON()?.method ?? "") && Math.random() < BUSY;
+    return refuse ? r.fulfill({ status: 429, headers: { "access-control-allow-origin": "*" }, body: "busy" }) : r.continue();
+  });
   const p = await ctx.newPage();
-  p.on("console", (m) => m.type() === "error" && errs.push(`${name}: ${m.text().slice(0, 300)}`));
+  p.on("console", (m) => m.type() === "error" && !(BUSY && /429/.test(m.text())) && errs.push(`${name}: ${m.text().slice(0, 300)}`));
   p.on("pageerror", (e) => errs.push(`${name} PAGEERR: ${e.message.slice(0, 300)}`));
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(BUSY ? 30000 : 12000);
   p.who = name;
   return p;
 }

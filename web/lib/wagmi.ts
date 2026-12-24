@@ -10,7 +10,9 @@ import { giwaTestnet } from "./chain";
 const giwaHttp = http(
   process.env.NEXT_PUBLIC_GIWA_FLASHBLOCKS_RPC_URL ??
     process.env.NEXT_PUBLIC_GIWA_RPC_URL ??
-    "https://sepolia-rpc-flashblocks.giwa.io/"
+    "https://sepolia-rpc-flashblocks.giwa.io/",
+  // The public server refuses bursts. Each retry waits twice as long as the last.
+  { retryCount: 6 }
 );
 
 // MVP uses an injected connector (MetaMask etc.) so the app runs with no API keys.
@@ -31,6 +33,8 @@ export const config = createConfig({
   // Poll fast so Flashblocks preconfirmations surface in the UI within a beat
   // instead of viem's 4s default.
   pollingInterval: 500,
+  // Reads made at the same moment by different parts of a page share one request.
+  batch: { multicall: true },
   ssr: true,
 });
 
