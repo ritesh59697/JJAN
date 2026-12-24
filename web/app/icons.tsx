@@ -93,3 +93,19 @@ export function IconChevronDown({ size = 12, className }: P) {
     </svg>
   );
 }
+
+export function IconArrowUp({ size = 14, className }: P) {
+  return (
+    <svg {...base(size)} className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 19V6M5.5 12 12 5.5 18.5 12" />
+    </svg>
+  );
+}
+
+export function IconArrowDown({ size = 14, className }: P) {
+  return (
+    <svg {...base(size)} className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 5v13M5.5 12 12 18.5 18.5 12" />
+    </svg>
+  );
+}

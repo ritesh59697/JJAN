@@ -11,6 +11,17 @@ export const addresses = {
   mkrw: (process.env.NEXT_PUBLIC_MKRW ?? "0x0000000000000000000000000000000000000000") as Address,
 };
 
+// Every factory whose circles the app shows: the current one first, then older ones
+// (NEXT_PUBLIC_LEGACY_FACTORIES, comma separated). Old circles keep working because each
+// one is read for what it supports instead of being assumed to match the current version.
+export const factories: Address[] = [
+  addresses.factory,
+  ...((process.env.NEXT_PUBLIC_LEGACY_FACTORIES ?? "")
+    .split(",")
+    .map((a) => a.trim())
+    .filter(Boolean) as Address[]),
+];
+
 // True until `NEXT_PUBLIC_FACTORY` is set; the UI degrades to a "not wired yet"
 // notice instead of firing reads at the zero address.
 export const NOT_DEPLOYED =

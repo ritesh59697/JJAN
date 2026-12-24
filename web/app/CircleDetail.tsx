@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAccount, useReadContract, useReadContracts, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
-import { formatUnits, type Address } from "viem";
-import { abis, addresses } from "@/lib/contracts";
+import { useAccount, useBlock, useReadContract, useReadContracts } from "wagmi";
+import { useTx } from "@/lib/useTx";
+import { type Address } from "viem";
+import { abis } from "@/lib/contracts";
+import { useToken } from "@/lib/token";
+import { JoinActions } from "./JoinActions";
 import { TxLink } from "./TxLink";
 import { IconCheck } from "./icons";
 import { useTranslation } from "@/lib/i18n";
@@ -11,7 +14,6 @@ import { useTranslation } from "@/lib/i18n";
 function short(a: string) {
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
 }
-const fmt = (v?: bigint | null) => (v === undefined || v === null ? "-" : Number(formatUnits(v, 18)).toLocaleString());
 
 function RoundNode({
   member,
@@ -21,7 +23,9 @@ function RoundNode({
   isDone,
   isUser,
   started,
+  name,
 }: {
+  name?: string;
   member: Address;
   index: number;
   circle: Address;
@@ -81,14 +85,21 @@ function RoundNode({
         )}
       </div>
       <div className="who mono">
-        {short(member)}
-        {isUser ? " (you)" : ""}
+        {name ? `${name} · ` : ""}{short(member)}
+        {isUser ? ` (${t.invite.you})` : ""}
       </div>
     </div>
   );
 }
 
-export function CircleDetail({ circle }: { circle: Address }) {
+export function CircleDetail({
+  circle, name, names, outsiderNote,
+}: {
+  circle: Address;
+  name?: string; // circle name carried by an invite link
+  names?: Record<string, string>; // wallet (lower case) => nickname, from an invite link
+  outsiderNote?: string; // shown to a connected wallet that has no seat
+}) {
   const { address } = useAccount();
   const base = { address: circle, abi: abis.circle as any } as const;
   const { t } = useTranslation();
@@ -103,13 +114,13 @@ export function CircleDetail({ circle }: { circle: Address }) {
   useEffect(() => {
     const loadName = () => {
       const stored = localStorage.getItem(`jjan_circle_name_${circle.toLowerCase()}`);
-      setLocalName(stored || "");
-      setNameInput(stored || "");
+      setLocalName(stored || name || "");
+      setNameInput(stored || name || "");
     };
     loadName();
     window.addEventListener("jjan_name_update", loadName);
     return () => window.removeEventListener("jjan_name_update", loadName);
-  }, [circle]);
+  }, [circle, name]);
 
   const saveName = () => {
     const trimmed = nameInput.trim();
@@ -137,8 +148,16 @@ export function CircleDetail({ circle }: { circle: Address }) {
       { ...base, functionName: "roundDuration" },
       // absent on v1 circles: the read fails and the chip just doesn't show
       { ...base, functionName: "verifiedOnly" },
+      // absent before 1.2: no leave(), so a bond posted there waits for the circle to end
+      { ...base, functionName: "version" },
+      { ...base, functionName: "token" },
     ],
+    // friends act from their own phones, so keep the page current without a reload
+    query: { refetchInterval: 3000 },
   });
+  const token = data?.[11]?.result as Address | undefined;
+  const { fmt, symbol } = useToken(token);
+  const isInvited = !!address && ((data?.[0]?.result as Address[] | undefined) ?? []).some((m) => m.toLowerCase() === address.toLowerCase());
 
   const members = (data?.[0]?.result as Address[]) ?? [];
   const contribution = data?.[1]?.result as bigint | undefined | null;
@@ -146,30 +165,37 @@ export function CircleDetail({ circle }: { circle: Address }) {
   const started = data?.[3]?.result as boolean | undefined | null;
   const finished = data?.[4]?.result as boolean | undefined | null;
   const currentRound = Number((data?.[5]?.result as bigint | undefined | null) ?? 0n);
-  const totalBonds = data?.[6]?.result as bigint | undefined | null;
   const roundStart = data?.[7]?.result as bigint | undefined | null;
   const roundDuration = data?.[8]?.result as bigint | undefined | null;
   const verifiedOnly = data?.[9]?.result === true;
+  const canLeave = data?.[10]?.status === "success";
+  const isOldCircle = data?.[10]?.status === "failure";
 
-  const joinedCount = bond && bond > 0n && totalBonds !== undefined && totalBonds !== null
-    ? Number((totalBonds as bigint) / bond) 
-    : (bond === 0n ? members.length : 0);
+  // Count seats from isMember, not from the bond total: that breaks when the bond is 0.
+  const { data: joinedData, refetch: refetchJoined } = useReadContracts({
+    contracts: members.map((m) => ({ ...base, functionName: "isMember", args: [m] })),
+    query: { enabled: members.length > 0 && started === false, refetchInterval: 3000 },
+  });
+  const joinedCount = joinedData?.filter((r) => r.result === true).length ?? 0;
   const allJoined = members.length > 0 && joinedCount >= members.length;
 
+  // Count down on the chain's clock, not the phone's: a phone set a minute wrong would
+  // offer "close round" too early or too late.
+  const { data: block } = useBlock({ query: { enabled: started === true && !finished, refetchInterval: 5000 } });
   useEffect(() => {
-    if (!started || finished) return;
-    setNow(Math.floor(Date.now() / 1000));
-    const interval = setInterval(() => {
-      setNow(Math.floor(Date.now() / 1000));
-    }, 1000);
+    if (!block) return;
+    const skew = Number(block.timestamp) - Date.now() / 1000;
+    const tick = () => setNow(Math.floor(Date.now() / 1000 + skew));
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [started, finished, roundStart]); // refetching roundStart updates the countdown base
+  }, [block]);
 
   const endTime = roundStart !== undefined && roundStart !== null && roundDuration !== undefined && roundDuration !== null
     ? Number((roundStart as bigint) + (roundDuration as bigint))
     : 0;
   const timeLeft = endTime > now ? endTime - now : 0;
-  const canClose = timeLeft === 0;
+  const canClose = !!block && timeLeft === 0;
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -185,11 +211,11 @@ export function CircleDetail({ circle }: { circle: Address }) {
   });
 
   const { data: allowance, refetch: refetchAllowance } = useReadContract({
-    address: addresses.mkrw,
+    address: token,
     abi: abis.mkrw as any,
     functionName: "allowance",
-    args: address && circle ? [address, circle] : undefined,
-    query: { enabled: !!address && !!circle },
+    args: address ? [address, circle] : undefined,
+    query: { enabled: !!address && !!token },
   });
 
   const { data: paidThisRound, refetch: refetchPaid } = useReadContract({
@@ -206,48 +232,33 @@ export function CircleDetail({ circle }: { circle: Address }) {
     query: { enabled: !!address },
   });
 
-  const { writeContract, data: hash, isPending } = useWriteContract();
-  const { isLoading: mining, isSuccess } = useWaitForTransactionReceipt({
-    hash,
-    query: { enabled: !!hash },
-  });
-  const busy = isPending || mining;
-
-  // Refetch when transactions complete
-  useEffect(() => {
-    if (isSuccess) {
-      const doRefetch = () => {
-        refetch();
-        refetchIsMember();
-        refetchAllowance();
-        refetchPaid();
-        refetchMyBond();
-      };
-      doRefetch();
-      const t = setTimeout(doRefetch, 1000);
-      return () => clearTimeout(t);
-    }
-  }, [isSuccess, refetch, refetchIsMember, refetchAllowance, refetchPaid, refetchMyBond]);
+  const refreshAll = () => {
+    refetch();
+    refetchIsMember();
+    refetchJoined();
+    refetchAllowance();
+    refetchPaid();
+    refetchMyBond();
+  };
+  const { run, busy, hash, error } = useTx(refreshAll);
 
   useEffect(() => {
     setWarning(null);
   }, [address, circle]);
 
-  const hasAllowance = allowance !== undefined && allowance !== null && bond !== undefined && bond !== null && (allowance as bigint) >= bond;
+  const needsAllowance =
+    contribution !== undefined && contribution !== null && allowance !== undefined && (allowance as bigint) < contribution;
 
-  const tx = (functionName: string, args: any[] = []) =>
-    writeContract({ ...base, functionName, args });
-
-  const approveAndJoin = () => {
-    setWarning(null);
-    // one-time max approval so contribute() also works without re-approving
-    writeContract({
-      address: addresses.mkrw,
+  const tx = (functionName: string, args: any[] = []) => run(async () => ({ ...base, functionName, args }));
+  // Only for the rounds still to come; the bond is already posted.
+  const allowRounds = () =>
+    run(async () => ({
+      address: token,
       abi: abis.mkrw as any,
       functionName: "approve",
-      args: [circle, (bond ?? 0n) + (contribution ?? 0n) * BigInt(members.length || 1)],
-    });
-  };
+      args: [circle, contribution! * BigInt(members.length - currentRound)],
+    }));
+  const money = (text: string, v?: bigint | null) => text.replace("{amount}", fmt(v)).replace("{symbol}", symbol);
 
   const status = finished
     ? t.detail.finished
@@ -314,6 +325,7 @@ export function CircleDetail({ circle }: { circle: Address }) {
             circle={circle}
             isCurrent={i === currentRound && !!started && !finished}
             isDone={i < currentRound}
+            name={names?.[m.toLowerCase()]}
             isUser={address !== undefined && m.toLowerCase() === address.toLowerCase()}
             started={!!started}
           />
@@ -322,35 +334,28 @@ export function CircleDetail({ circle }: { circle: Address }) {
 
       {warning && (
         <p className="notice" style={{ color: "#ef4444", borderColor: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.05)" }}>
-          ⚠️ {warning}
+          {warning}
         </p>
       )}
 
+      {started === false && isMemberOfCircle === false && isInvited && token && bond !== undefined && bond !== null && contribution && (
+        <JoinActions
+          circle={circle}
+          token={token}
+          bond={bond}
+          contribution={contribution}
+          rounds={members.length}
+          hasPermitJoin={canLeave}
+          onJoined={refreshAll}
+        />
+      )}
+      {!!address && members.length > 0 && !isInvited && outsiderNote && <p className="notice">{outsiderNote}</p>}
+
       <div className="row" style={{ marginTop: 8 }}>
-        {!started && isMemberOfCircle === false && (
-          <>
-            {!hasAllowance ? (
-              <button onClick={approveAndJoin} disabled={busy}>{t.detail.approveBtn}</button>
-            ) : (
-              <button disabled className="ghost" style={{ cursor: "default" }}>
-                <IconCheck size={12} /> {t.detail.approvedBtn}
-              </button>
-            )}
-            <button
-              className={hasAllowance ? "" : "ghost"}
-              onClick={() => {
-                if (!hasAllowance) {
-                  setWarning(t.detail.warningAllowance);
-                  return;
-                }
-                setWarning(null);
-                tx("join");
-              }}
-              disabled={busy}
-            >
-              {t.detail.joinBtn}
-            </button>
-          </>
+        {!started && isMemberOfCircle === true && canLeave && (
+          <button className="ghost" onClick={() => tx("leave")} disabled={busy}>
+            {t.detail.leaveBtn}
+          </button>
         )}
         {!started && (
           <button
@@ -370,9 +375,17 @@ export function CircleDetail({ circle }: { circle: Address }) {
         )}
         {started && !finished && (
           <>
-            <button onClick={() => tx("contribute")} disabled={busy || paidThisRound === true}>
-              {paidThisRound ? (<><IconCheck /> {t.detail.contributedBtn}</>) : t.detail.contributeBtn}
-            </button>
+            {isMemberOfCircle === true && (
+              needsAllowance && !paidThisRound ? (
+                <button onClick={allowRounds} disabled={busy}>
+                  {money(t.detail.allowRound, contribution! * BigInt(members.length - currentRound))}
+                </button>
+              ) : (
+                <button onClick={() => tx("contribute")} disabled={busy || paidThisRound === true}>
+                  {paidThisRound ? (<><IconCheck /> {t.detail.contributedBtn}</>) : money(t.detail.payRound, contribution)}
+                </button>
+              )
+            )}
             <button
               className="gold"
               onClick={() => {
@@ -389,7 +402,7 @@ export function CircleDetail({ circle }: { circle: Address }) {
             </button>
           </>
         )}
-        {finished && (
+        {finished && isInvited && (
           <button
             onClick={() => tx("withdrawBond")}
             disabled={busy || myBond === undefined || myBond === null || myBond === 0n}
@@ -400,6 +413,10 @@ export function CircleDetail({ circle }: { circle: Address }) {
         {busy && <span className="pill">{t.detail.working}</span>}
         <TxLink hash={hash} />
       </div>
+
+      {error && <p className="notice" role="alert" style={{ color: "var(--accent)" }}>{error}</p>}
+      {started === false && canLeave && <p className="notice">{t.detail.leaveNotice}</p>}
+      {started === false && isOldCircle && <p className="notice">{t.detail.oldCircleNotice}</p>}
 
       <p className="notice">
         {t.detail.nonCustodialNotice}

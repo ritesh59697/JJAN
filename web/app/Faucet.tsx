@@ -1,16 +1,17 @@
 "use client";
 
 import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt, useBalance } from "wagmi";
-import { formatUnits, parseUnits } from "viem";
 import { abis, addresses } from "@/lib/contracts";
+import { useToken } from "@/lib/token";
 import { TxLink } from "./TxLink";
 import { useTranslation } from "@/lib/i18n";
 
-const fmt = (v?: bigint) => (v === undefined ? "-" : Number(formatUnits(v, 18)).toLocaleString());
+const FAUCET_AMOUNT = process.env.NEXT_PUBLIC_FAUCET_AMOUNT ?? "1000000";
 
 export function Faucet() {
   const { address } = useAccount();
   const { t } = useTranslation();
+  const { fmt, parse, decimals } = useToken(addresses.mkrw);
 
   const { data: eth, isLoading: ethLoading } = useBalance({ address, query: { enabled: !!address } });
   const { data: mkrw, refetch, isLoading: mkrwLoading } = useReadContract({
@@ -30,7 +31,7 @@ export function Faucet() {
       address: addresses.mkrw,
       abi: abis.mkrw as any,
       functionName: "faucet",
-      args: [parseUnits("1000000", 18)], // 1,000,000 mKRW
+      args: [parse(FAUCET_AMOUNT)],
     });
 
   return (
@@ -52,8 +53,8 @@ export function Faucet() {
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-        <button className="gold" onClick={mint} disabled={isPending || mining}>
-          {isPending ? t.faucet.confirmWallet : mining ? t.faucet.minting : t.faucet.getTestTokens}
+        <button className="gold" onClick={mint} disabled={isPending || mining || decimals === undefined}>
+          {isPending ? t.faucet.confirmWallet : mining ? t.faucet.minting : t.faucet.getTestTokens.replace("{amount}", Number(FAUCET_AMOUNT).toLocaleString("en-US"))}
         </button>
         <TxLink hash={hash} />
       </div>

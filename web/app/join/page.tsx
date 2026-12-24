@@ -1,0 +1,203 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useAccount, useChainId, useReadContract, useReadContracts, useSwitchChain } from "wagmi";
+import { zeroAddress, type Address } from "viem";
+import { abis } from "@/lib/contracts";
+import { giwaTestnet } from "@/lib/chain";
+import { NAME_MAX, openName, parseInvite, sealName, signAsk, walletCode, type Ask, type Invite, type InviteLink } from "@/lib/invite";
+import { useToken } from "@/lib/token";
+import { useTx } from "@/lib/useTx";
+import { useTranslation } from "@/lib/i18n";
+import { TopBar } from "../TopBar";
+import { Footer } from "../Footer";
+import { Connect } from "../Connect";
+import { CircleDetail } from "../CircleDetail";
+import { InviteOrganizer } from "../InviteOrganizer";
+import { TxLink } from "../TxLink";
+
+const POLL = Number(process.env.NEXT_PUBLIC_INVITE_POLL_MS ?? 3000);
+const PAGE = 100n; // asks read per call
+
+export default function JoinPage() {
+  const [link, setLink] = useState<InviteLink | null | undefined>(undefined); // undefined = not read yet
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    const read = () => setLink(parseInvite(window.location.hash));
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+
+  return (
+    <div className="container">
+      <TopBar />
+      {link === undefined ? null : link === null ? (
+        <div className="card">
+          <h2>{t.invite.badTitle}</h2>
+          <p className="sub">{t.invite.badDesc}</p>
+        </div>
+      ) : (
+        <InviteView
+          key={`${link.factory}${link.id}`}
+          link={link}
+          onNewLink={(l) => {
+            const p = new URLSearchParams(window.location.hash.slice(1));
+            p.set("k", l.key.slice(2));
+            window.history.replaceState(null, "", `#${p}`);
+            setLink(l);
+          }}
+        />
+      )}
+      <Footer />
+    </div>
+  );
+}
+
+function InviteView({ link, onNewLink }: { link: InviteLink; onNewLink: (l: InviteLink) => void }) {
+  const { address, isConnected } = useAccount();
+  const chainId = useChainId();
+  const { switchChain, isPending: switching } = useSwitchChain();
+  const { t } = useTranslation();
+  const base = { address: link.factory, abi: abis.factory as any } as const;
+  const id = link.id;
+
+  const { data: inviteData, isError, refetch } = useReadContract({
+    ...base,
+    functionName: "invite",
+    args: [id],
+    query: { refetchInterval: (q) => ((q.state.data as Invite | undefined)?.circle ?? zeroAddress) === zeroAddress ? POLL : false },
+  });
+  const invite = inviteData as Invite | undefined;
+  const locked = !!invite && invite.circle !== zeroAddress;
+
+  const { data: count, refetch: refetchCount } = useReadContract({
+    ...base, functionName: "askCount", args: [id], query: { refetchInterval: locked ? false : POLL },
+  });
+  const pages = Math.ceil(Number(count ?? 0n) / Number(PAGE));
+  const { data: askPages, refetch: refetchAsks } = useReadContracts({
+    contracts: Array.from({ length: pages }, (_, i) => ({ ...base, functionName: "asks", args: [id, BigInt(i) * PAGE, PAGE] })),
+    query: { enabled: pages > 0 },
+  });
+  useEffect(() => {
+    if (pages > 0) refetchAsks();
+  }, [count, pages, refetchAsks]);
+  const asks = (askPages ?? []).flatMap((p) => (p.result as Ask[] | undefined) ?? []);
+
+  // Nicknames, readable only with the link's secret.
+  const [names, setNames] = useState<Record<string, string>>({});
+  const askKey = asks.map((a) => a.who).join();
+  useEffect(() => {
+    let live = true;
+    Promise.all(asks.map(async (a) => [a.who.toLowerCase(), await openName(link.key, a.note)] as const)).then(
+      (e) => live && setNames(Object.fromEntries(e))
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askKey, link.key]);
+
+  const { fmt, symbol } = useToken(invite?.token);
+  const refresh = () => {
+    refetch();
+    refetchCount();
+    refetchAsks();
+  };
+
+  if (isError) {
+    return (
+      <div className="card">
+        <h2>{t.invite.badTitle}</h2>
+        <p className="sub">{t.invite.badDesc}</p>
+      </div>
+    );
+  }
+  if (!invite) return <div className="card"><p className="sub">{t.invite.loading}</p></div>;
+
+  const me = address?.toLowerCase();
+  const isOrganizer = me === invite.organizer.toLowerCase();
+  const asked = !!me && asks.some((a) => a.who.toLowerCase() === me);
+  const wrongChain = isConnected && chainId !== giwaTestnet.id;
+  const minutes = Number(invite.roundDuration) / 60;
+
+  return (
+    <>
+      {!locked && (
+        <div className="card">
+          <h2>{link.name || t.invite.title}</h2>
+          <p className="sub">{t.invite.terms
+            .replace("{seats}", String(invite.seats))
+            .replace("{amount}", `${fmt(invite.contribution)} ${symbol}`)
+            .replace("{pot}", `${fmt(invite.contribution * invite.seats)} ${symbol}`)}</p>
+          <div className="stat">
+            <div><div className="n">{fmt(invite.contribution)}</div><div className="l">{t.invite.perRound}</div></div>
+            <div><div className="n">{fmt(invite.bond)}</div><div className="l">{t.invite.bond}</div></div>
+            <div><div className="n">{t.invite.minutes.replace("{n}", minutes.toLocaleString("en-US"))}</div><div className="l">{t.invite.roundLength}</div></div>
+          </div>
+        </div>
+      )}
+
+      {!isConnected ? (
+        <div className="card">
+          <h2>{t.invite.connectTitle}</h2>
+          <p className="sub">{t.invite.connectDesc}</p>
+          <Connect />
+        </div>
+      ) : wrongChain ? (
+        <div className="card">
+          <h2>{t.dashboard.switchNetwork}</h2>
+          <button onClick={() => switchChain({ chainId: giwaTestnet.id })} disabled={switching}>
+            {switching ? t.dashboard.switching : t.dashboard.switchNetwork}
+          </button>
+        </div>
+      ) : locked ? (
+        <CircleDetail circle={invite.circle} name={link.name} names={names} outsiderNote={asked ? t.invite.notPicked : t.invite.full} />
+      ) : (
+        <div className="card">
+          {isOrganizer ? (
+            <InviteOrganizer link={link} invite={invite} asks={asks} names={names} onChange={refresh} onNewLink={onNewLink} />
+          ) : asked ? (
+            <>
+              <h2>{t.invite.askedDone}</h2>
+              <p className="sub">{t.invite.askedDoneDesc}</p>
+              <p className="wallet-code mono">{walletCode(address!)}</p>
+              <p className="notice">{t.invite.askedDoneWait}</p>
+            </>
+          ) : (
+            <AskSeat link={link} me={address!} onAsked={refresh} />
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function AskSeat({ link, me, onAsked }: { link: InviteLink; me: Address; onAsked: () => void }) {
+  const { t } = useTranslation();
+  const [name, setName] = useState("");
+  const { run, busy, hash, error } = useTx(onAsked);
+  const ask = () =>
+    run(async () => ({
+      address: link.factory,
+      abi: abis.factory as any,
+      functionName: "askSeat",
+      args: [link.id, await sealName(link.key, name), await signAsk(link, me)],
+    }));
+  return (
+    <>
+      <h2>{t.invite.askTitle}</h2>
+      <p className="sub">{t.invite.askDesc}</p>
+      <label htmlFor="nick">{t.invite.nickname}</label>
+      <input id="nick" type="text" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder={t.invite.nicknameHint} />
+      <div className="row" style={{ marginTop: 14 }}>
+        <button onClick={ask} disabled={busy || !name.trim()}>{t.invite.ask}</button>
+        {busy && <span className="pill">{t.detail.working}</span>}
+        <TxLink hash={hash} />
+      </div>
+      <p className="notice">{t.invite.askNotice}</p>
+      {error && <p className="notice" role="alert" style={{ color: "var(--accent)" }}>{error}</p>}
+    </>
+  );
+}

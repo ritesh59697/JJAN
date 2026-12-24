@@ -2,15 +2,15 @@
 
 import { useState, useEffect } from "react";
 import { useAccount, useReadContracts } from "wagmi";
-import { formatUnits, type Address } from "viem";
+import { type Address } from "viem";
 import { abis } from "@/lib/contracts";
+import { useToken } from "@/lib/token";
 import { IconArrowRight, IconCheck, IconClose } from "./icons";
 import { useTranslation } from "@/lib/i18n";
 
 function short(a: string) {
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
 }
-const fmt = (v?: bigint) => (v === undefined ? "-" : Number(formatUnits(v, 18)).toLocaleString());
 
 // A scannable circle summary for the list: status, round, pot, and whether the
 // connected wallet is a member or up next, so you can read a circle without opening it.
@@ -40,8 +40,10 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
       { ...base, functionName: "currentRound" },
       // absent on v1 circles: the read fails and the chip just doesn't show
       { ...base, functionName: "verifiedOnly" },
+      { ...base, functionName: "token" },
     ],
   });
+  const { fmt } = useToken(data?.[6]?.result as Address | undefined);
 
   const loading = !data;
   const members = (data?.[0]?.result as Address[]) ?? [];

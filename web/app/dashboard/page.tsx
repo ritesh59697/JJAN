@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAccount, useReadContract, useChainId, useSwitchChain } from "wagmi";
+import { useAccount, useReadContracts, useChainId, useSwitchChain } from "wagmi";
 import type { Address } from "viem";
-import { abis, addresses, NOT_DEPLOYED } from "@/lib/contracts";
+import { abis, factories, NOT_DEPLOYED } from "@/lib/contracts";
 import { giwaTestnet } from "@/lib/chain";
 import { TopBar, NotWiredNotice } from "../TopBar";
 import { Connect } from "../Connect";
 import { Faucet } from "../Faucet";
 import { CreateCircle } from "../CreateCircle";
 import { CircleDetail } from "../CircleDetail";
+import { MyInvites } from "../MyInvites";
 import { CircleRow } from "../CircleRow";
 import { IconArrowLeft } from "../icons";
 import { useTranslation } from "@/lib/i18n";
@@ -53,14 +54,13 @@ export default function Dashboard() {
   useEffect(() => setMounted(true), []);
   const settling = !mounted || status === "connecting" || status === "reconnecting";
 
-  const { data: circles, refetch } = useReadContract({
-    address: addresses.factory,
-    abi: abis.factory as any,
-    functionName: "allCircles",
+  // Newest factory first, newest circle first inside each.
+  const { data: circles, refetch } = useReadContracts({
+    contracts: factories.map((address) => ({ address, abi: abis.factory as any, functionName: "allCircles" })),
     query: { enabled: !NOT_DEPLOYED && isConnected && !wrongChain },
   });
-  const list = (circles as Address[]) ?? [];
-  const visibleList = [...list].reverse().filter((c) => !hiddenCircles.includes(c.toLowerCase()));
+  const list = (circles ?? []).flatMap((r) => [...((r.result as Address[] | undefined) ?? [])].reverse());
+  const visibleList = list.filter((c) => !hiddenCircles.includes(c.toLowerCase()));
 
   return (
     <div className="container">
@@ -107,6 +107,7 @@ export default function Dashboard() {
             </>
           ) : (
             <>
+              <MyInvites />
               <CreateCircle onCreated={() => refetch()} />
               <div className="card">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>

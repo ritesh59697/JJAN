@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
-import { parseUnits, isAddress, getAddress, parseEventLogs, type Address } from "viem";
+import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { isAddress, getAddress, parseEventLogs, type Address } from "viem";
 import { abis, addresses } from "@/lib/contracts";
 import { TxLink } from "./TxLink";
 import { IconCheck, IconClose } from "./icons";
 import { useTranslation } from "@/lib/i18n";
+import { inviteUrl, linkAddress, newLinkKey, rememberLink, NAME_MAX } from "@/lib/invite";
+import { useToken } from "@/lib/token";
+import { useTx } from "@/lib/useTx";
 import { useFactoryDojang, useVerifiedMap, legacyCreateAbi, DOJANG_VERIFY_URL } from "@/lib/dojang";
 
 // Show currency amounts with thousands separators while keeping raw digits in state.
@@ -30,6 +33,13 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
   const { t } = useTranslation();
   // Until this resolves we don't know which createCircle signature the factory has.
   const { config: dojang, isLoading: factoryLoading } = useFactoryDojang();
+  const { parse, decimals } = useToken(addresses.mkrw);
+  // Factories before 1.2 have no invites: fall back to typing addresses.
+  const { isSuccess: hasInvites } = useReadContract({ address: addresses.factory, abi: abis.factory as any, functionName: "MAX_NOTE" });
+  const [mode, setMode] = useState<"link" | "list">("link");
+  const byLink = hasInvites && mode === "link";
+  const [seats, setSeats] = useState("3");
+  const invite = useTx();
   const verified = useVerifiedMap(members, verifiedOnly ? dojang : null);
 
   const { writeContract, data: hash, isPending, error: writeError } = useWriteContract();
@@ -86,8 +96,26 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
   const alreadyIn =
     !!address && members.some((m) => m.trim().toLowerCase() === address.toLowerCase());
 
+  async function makeInvite() {
+    setError(null);
+    if (Number(seats) < 2) return setError(t.create.errSeats);
+    const key = newLinkKey();
+    const receipt = await invite.run(async () => ({
+      address: addresses.factory,
+      abi: abis.factory as any,
+      functionName: "openInvite",
+      args: [addresses.mkrw, parse(amount), BigInt(Math.round(Number(minutes) * 60)), parse(bond), BigInt(seats), verifiedOnly, linkAddress(key)],
+    }));
+    if (!receipt) return;
+    const [log] = parseEventLogs({ abi: abis.factory as any, eventName: "InviteOpened", logs: receipt.logs }) as any[];
+    const link = { factory: addresses.factory, id: log.args.id as bigint, key, name: circleName.trim() };
+    rememberLink(link);
+    window.location.href = inviteUrl(link);
+  }
+
   function submit() {
     setError(null);
+    if (byLink) return void makeInvite();
     const order = members
       .map((s) => s.trim())
       .filter(Boolean);
@@ -106,9 +134,9 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
 
     const base = [
       addresses.mkrw,
-      parseUnits(amount || "0", 18),
-      BigInt(Number(minutes) * 60),
-      parseUnits(bond || "0", 18),
+      parse(amount),
+      BigInt(Math.round(Number(minutes) * 60)),
+      parse(bond),
       normalized,
     ] as const;
     try {
@@ -131,12 +159,27 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
         <label>{t.create.circleNameLabel}</label>
         <input
           type="text"
+          maxLength={NAME_MAX}
           placeholder={t.create.circleNamePlaceholder}
           value={circleName}
           onChange={(e) => setCircleName(e.target.value)}
         />
       </div>
 
+      {hasInvites && (
+        <div className="seg" role="group">
+          <button type="button" aria-pressed={byLink} onClick={() => setMode("link")}>{t.create.modeLink}</button>
+          <button type="button" aria-pressed={!byLink} onClick={() => setMode("list")}>{t.create.modeList}</button>
+        </div>
+      )}
+
+      {byLink ? (
+        <div style={{ marginBottom: 16 }}>
+          <p className="sub">{t.create.modeLinkDesc}</p>
+          <label htmlFor="seats">{t.create.seatsLabel}</label>
+          <input id="seats" inputMode="numeric" value={seats} onChange={(e) => setSeats(e.target.value.replace(/\D/g, ""))} />
+        </div>
+      ) : (<>
       <div className="label-row">
         <label>{t.create.memberWalletsLabel}</label>
         {address && (
@@ -201,6 +244,8 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
         </button>
       </div>
 
+      </>)}
+
       {dojang && (
         <div className="verify-opt">
           <label className="verify-toggle">
@@ -234,13 +279,13 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
       </div>
 
       <div className="row" style={{ marginTop: 16 }}>
-        <button onClick={submit} disabled={isPending || mining || factoryLoading}>
-          {isPending ? t.create.confirmWallet : mining ? t.create.creating : t.create.createBtn}
+        <button onClick={submit} disabled={isPending || mining || invite.busy || factoryLoading || decimals === undefined}>
+          {isPending || invite.busy ? t.create.confirmWallet : mining ? t.create.creating : byLink ? t.create.openInviteBtn : t.create.createBtn}
         </button>
         {isSuccess && <span className="pill ok"><IconCheck size={12} /> {t.create.created}</span>}
         <TxLink hash={hash} />
       </div>
-      {error && <p className="notice" style={{ color: "var(--accent)" }}>{error}</p>}
+      {(error ?? invite.error) && <p className="notice" role="alert" style={{ color: "var(--accent)" }}>{error ?? invite.error}</p>}
     </div>
   );
 }
