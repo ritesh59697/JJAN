@@ -153,7 +153,7 @@ function InviteView({ link, onNewLink }: { link: InviteLink; onNewLink: (l: Invi
           </button>
         </div>
       ) : locked ? (
-        <CircleDetail circle={invite.circle} name={link.name} names={names} outsiderNote={asked ? t.invite.notPicked : t.invite.full} />
+        <CircleDetail circle={invite.circle} name={link.name} names={{ [invite.organizer.toLowerCase()]: t.invite.organizer, ...names }} outsiderNote={asked ? t.invite.notPicked : t.invite.full} />
       ) : (
         <div className="card">
           {isOrganizer ? (

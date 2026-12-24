@@ -285,11 +285,11 @@ export function CircleDetail({
 
       <div className="row" style={{ marginTop: 8 }}>
         {!started && isMemberOfCircle === true && canLeave && (
-          <button className="ghost" onClick={() => tx("leave")} disabled={busy}>
+          <button className="ghost" style={{ order: 1 }} onClick={() => tx("leave")} disabled={busy}>
             {t.detail.leaveBtn}
           </button>
         )}
-        {!started && (
+        {started === false && (isInvited || allJoined) && (
           <button
             className={allJoined ? "" : "ghost"}
             onClick={() => {
@@ -347,8 +347,8 @@ export function CircleDetail({
       </div>
 
       {error && <p className="notice bad" role="alert">{error}</p>}
-      {started === false && canLeave && <p className="notice">{t.detail.leaveNotice}</p>}
-      {started === false && isOldCircle && <p className="notice">{t.detail.oldCircleNotice}</p>}
+      {started === false && canLeave && isInvited && <p className="notice">{t.detail.leaveNotice}</p>}
+      {started === false && isOldCircle && isInvited && <p className="notice">{t.detail.oldCircleNotice}</p>}
 
       <p className="notice">
         {t.detail.nonCustodialNotice}
