@@ -19,6 +19,7 @@ export function InviteOrganizer({
   const { t } = useTranslation();
   const [order, setOrder] = useState<Address[]>([invite.organizer]);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const { run, busy, hash, error } = useTx(onChange);
   const seats = Number(invite.seats);
   const url = inviteUrl(link);
@@ -31,8 +32,13 @@ export function InviteOrganizer({
   }, [copied]);
 
   const copy = async () => {
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setCopyFailed(false);
+    } catch {
+      setCopyFailed(true); // some browsers inside chat apps have no clipboard
+    }
   };
   const share = async () => {
     if (!navigator.share) return copy();
@@ -72,6 +78,8 @@ export function InviteOrganizer({
       ) : (
         <p className="notice">{t.invite.linkOff}</p>
       )}
+
+      {copyFailed && <p className="notice bad" role="alert">{t.wallet.copyFailed}</p>}
 
       <h3>{t.invite.askedTitle}</h3>
       {waiting.length === 0 ? (

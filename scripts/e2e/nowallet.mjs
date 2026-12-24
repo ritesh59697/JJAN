@@ -15,6 +15,10 @@ await Promise.all([["en", 320, true, 0], ["ko", 390, true, 1], ["en", 1280, fals
   if (!phone && (await p.locator(".no-wallet li").count())) throw new Error("desktop shows phone steps");
   const over = await p.evaluate(() => document.documentElement.scrollWidth) - w; // not innerWidth, which grows with the page on phones
   if (over > 0) throw new Error(`overflow ${over}`);
+  if (phone) { // a chat app browser without a clipboard still has to answer
+    await p.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+    await p.locator(".no-wallet li button").click(); await p.locator(".no-wallet li .notice").waitFor();
+  }
   await p.screenshot({ path: `${process.env.OUT}/nowallet-${lang}-${w}.png`, fullPage: true });
   console.log("ok ", lang, w, phone ? "phone" : "desktop", "|", await p.locator(".no-wallet h3").innerText(), "|", app);
 }));

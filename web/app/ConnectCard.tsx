@@ -25,7 +25,8 @@ export function ConnectCard({ title, desc, invite }: { title: string; desc: stri
     if (problem === "none") help.current?.focus();
   }, [problem]);
 
-  const copy = () => navigator.clipboard.writeText(window.location.href).then(() => setCopied("yes"), () => setCopied("no"));
+  // Some browsers inside chat apps have no clipboard at all, which throws instead of rejecting.
+  const copy = () => Promise.resolve().then(() => navigator.clipboard.writeText(window.location.href)).then(() => setCopied("yes"), () => setCopied("no"));
 
   return (
     <div className="card">
