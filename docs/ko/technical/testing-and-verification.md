@@ -39,6 +39,6 @@ invariant_Solvency:  token.balanceOf(circle) ≥ circle.obligations()
 
 ## 온체인 배포 검증
 
-배포된 4개의 주요 컨트랙트는 모두 GIWA Sepolia 테스트넷에 업로드되었으며 **Blockscout 탐색기를 통해 오픈소스 검증(Source-verified)**을 완료하였습니다. 따라서 블록 탐색기에서 누구나 배포된 컨트랙트의 세부 Solidity 소스 코드를 투명하게 열람하고 감시할 수 있습니다. 각 주소의 목록은 [배포된 컨트랙트](../deployment/deployed-contracts.md) 페이지에 나열되어 있습니다.
+배포된 4개의 주요 컨트랙트는 모두 GIWA Sepolia 테스트넷에 업로드되었으며 **Blockscout 탐색기를 통해 오픈소스 검증**(Source-verified)을 완료하였습니다. 따라서 블록 탐색기에서 누구나 배포된 컨트랙트의 세부 Solidity 소스 코드를 투명하게 열람하고 감시할 수 있습니다. 각 주소의 목록은 [배포된 컨트랙트](../deployment/deployed-contracts.md) 페이지에 나열되어 있습니다.
 
 GIWA 테스트넷의 가스비 단가(~0.001 gwei)가 매우 낮기 때문에 전체 배포 비용은 **$0**에 가까운 사실상 무료 수준이었습니다.

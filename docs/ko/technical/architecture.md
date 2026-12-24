@@ -47,4 +47,4 @@ flowchart LR
 
 `ReputationRegistry`는 어떤 주소가 공식 `CircleFactory`인지 인지해야 권한을 가진 컨트랙트만 평판 쓰기 권한을 주도록 제한할 수 있으며, `CircleFactory` 또한 평판을 기록할 대상 레지스트리 주소를 알아야 합니다. 
 
-배포 시 두 주소를 모두 수정 불가능한 `immutable` 변수로 선언하고 안전하게 결합하기 위해, 배포 스크립트 상에서 `vm.computeCreateAddress`를 사용하여 **팩토리가 배포될 주소를 사전에 계산(Precompute)**해 레지스트리 생성자 인자로 전달하고, 이후 해당 주소에 실제 팩토리를 배포하여 오차 없이 의존성을 해결합니다. 자세한 절차는 [배포 가이드](../deployment/deploy-guide.md)를 참고하세요.
+배포 시 두 주소를 모두 수정 불가능한 `immutable` 변수로 선언하고 안전하게 결합하기 위해, 배포 스크립트 상에서 `vm.computeCreateAddress`를 사용하여 **팩토리가 배포될 주소를 사전에 계산**(Precompute)해 레지스트리 생성자 인자로 전달하고, 이후 해당 주소에 실제 팩토리를 배포하여 오차 없이 의존성을 해결합니다. 자세한 절차는 [배포 가이드](../deployment/deploy-guide.md)를 참고하세요.

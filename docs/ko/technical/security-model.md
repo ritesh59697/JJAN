@@ -24,7 +24,7 @@ token.balanceOf(circle)  ≥  totalBonds + escrowedPot   // 즉, obligations()
 
 쉽게 요약하면, **스마트 컨트랙트는 항상 자신이 지급해야 할 모든 부채(모든 멤버의 유효 보증금 총합 및 아직 수령되지 않은 납입금 총합)를 100% 충당할 수 있는 충분한 토큰을 보유하고 있어야 한다**는 의미입니다. 이 규칙이 깨진다면 일부 회원의 자금 가치가 보장받지 못한다는 뜻이 됩니다.
 
-Jjan은 컨트랙트의 구조적 설계 단계부터 모든 자금 이동 시 장부상의 회계 변수(`totalBonds`, `escrowedPot`)를 엄격하게 연동 업데이트하도록 설계되었으며, 무작위 순서로 `join` / `leave` / `contribute` / `closeRound` / `withdrawBond`를 무수히 반복 호출하는 Foundry **인바리언트 퍼즈 테스트(Invariant Fuzz Test)**를 통해 이 규칙의 안전성을 검증했습니다. 자세한 검증 방식은 [테스팅 및 검증](testing-and-verification.md)을 참조하세요.
+Jjan은 컨트랙트의 구조적 설계 단계부터 모든 자금 이동 시 장부상의 회계 변수(`totalBonds`, `escrowedPot`)를 엄격하게 연동 업데이트하도록 설계되었으며, 무작위 순서로 `join` / `leave` / `contribute` / `closeRound` / `withdrawBond`를 무수히 반복 호출하는 Foundry **인바리언트 퍼즈 테스트**(Invariant Fuzz Test)를 통해 이 규칙의 안전성을 검증했습니다. 자세한 검증 방식은 [테스팅 및 검증](testing-and-verification.md)을 참조하세요.
 
 ## 보안 방어 대책
 
