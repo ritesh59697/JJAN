@@ -1,57 +1,109 @@
 "use client";
 
 import Link from "next/link";
-import { useAccount } from "wagmi";
-import { Connect } from "./Connect";
-import { AsciiHero } from "./AsciiHero";
-import { InfoSections } from "./InfoSections";
-import { IconBolt, IconArrowRight } from "./icons";
 import { giwaTestnet } from "@/lib/chain";
+import { addresses, factories, NOT_DEPLOYED } from "@/lib/contracts";
+import { NEWS } from "@/lib/news";
+import { PROOF } from "@/lib/proof";
 import { useTranslation } from "@/lib/i18n";
+import { IconArrowRight, IconArrowUpRight } from "./icons";
+import { Practice } from "./Practice";
 import { Footer } from "./Footer";
 
-// Once a wallet is connected the CTAs link straight to /dashboard; otherwise they
-// show the connect button, since the dashboard is useless without a wallet.
-export function Landing() {
-  const { isConnected } = useAccount();
-  const { t } = useTranslation();
+const site = giwaTestnet.blockExplorers.default.url;
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const num = (v: number) => v.toLocaleString("en-US");
 
-  const renderCta = () =>
-    isConnected ? (
-      <Link className="btn-link" href="/dashboard">
-        {t.landing.openDashboard} <IconArrowRight />
-      </Link>
-    ) : (
-      <Connect />
-    );
+export function Landing() {
+  const { t, language } = useTranslation();
+  const l = t.landing;
+  const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(language === "ko" ? "ko-KR" : "en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 
   return (
-    <>
+    <main>
       <section className="hero">
-        <h1>
-          <span className="faint">{t.landing.heroTitleFaint}</span>
-          <br />
-          {t.landing.heroTitleStrong}
-        </h1>
-        <p className="lead">
-          {t.landing.lead}
-        </p>
-        <div className="hero-badges">
-          <span className="b">{t.landing.badgeCustody}</span>
-          <span className="b"><IconBolt /> {t.landing.badgeSpeed}</span>
+        <h1>{l.h1a}<br /><span>{l.h1b}</span></h1>
+        <p className="lead">{l.lead}</p>
+        <div className="cta">
+          <a className="btn" href="#practice">{l.tryBtn} <IconArrowRight /></a>
+          <Link className="btn ghost" href="/dashboard">{l.appBtn}</Link>
         </div>
-        <div className="hero-cta">{renderCta()}</div>
-        <AsciiHero />
       </section>
 
-      <InfoSections />
+      <div className="stage" id="practice"><Practice /></div>
 
-      <section className="section closing">
-        <h2>{t.landing.closingTitle}</h2>
-        {renderCta()}
+      <section id="how">
+        <h2>{l.howTitle}</h2>
+        <ol className="steps">
+          {l.steps.map((s) => (
+            <li key={s.h}><h3>{s.h}</h3><p>{s.d}</p></li>
+          ))}
+        </ol>
       </section>
 
+      <section className="band" id="proof">
+        <div>
+          <h2>{l.proofTitle}</h2>
+          <p className="sub">{l.proofDesc.replace("{payout}", num(PROOF.payout)).replace("{full}", num(PROOF.fullPot))}</p>
+          <a className="link" href={`${site}/address/${PROOF.circle}`} target="_blank" rel="noreferrer">{l.proofLink} <IconArrowUpRight /></a>
+        </div>
+        <ul className="ledger">
+          {PROOF.events.map((e, i) => (
+            <li key={i} className={e.kind}>
+              <span className="mono">{short(e.who)}</span>
+              <span>{l.proofKinds[e.kind]}</span>
+              <a className="mono" href={`${site}/tx/${e.tx}`} target="_blank" rel="noreferrer" aria-label={`${l.proofKinds[e.kind]} ${num(e.amount)}`}>{num(e.amount)}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="split" id="safety">
+        <div>
+          <h2>{l.safeTitle}</h2>
+          <ul className="plain">{l.safe.map((s) => <li key={s.h}><h3>{s.h}</h3><p>{s.d}</p></li>)}</ul>
+        </div>
+        <div>
+          <h2>{l.limitTitle}</h2>
+          <ul className="plain">{l.limits.map((s) => <li key={s.h}><h3>{s.h}</h3><p>{s.d}</p></li>)}</ul>
+          {!NOT_DEPLOYED && (
+            <ul className="contracts">
+              {([[l.cFactory, addresses.factory], [l.cScore, addresses.reputation], [l.cToken, addresses.mkrw], ...factories.slice(1).map((f) => [l.cOld, f] as const)] as const).map(([name, a]) => (
+                <li key={a}><span>{name}</span><a className="mono" href={`${site}/address/${a}`} target="_blank" rel="noreferrer">{short(a)}</a></li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section id="new">
+        <h2>{t.news.title}</h2>
+        <ol className="news">
+          {NEWS.map((n) => (
+            <li key={n.id}>
+              <span className="when">{n.date ? <time dateTime={n.date}>{day(n.date)}</time> : t.news.soon}</span>
+              <div>
+                <h3>{t.news.items[n.id].h}</h3>
+                <p>{t.news.items[n.id].d}</p>
+                {n.contract && <a className="link" href={`${site}/address/${n.contract}`} target="_blank" rel="noreferrer">{t.news.contract} <IconArrowUpRight /></a>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="faq">
+        <h2>{l.faqTitle}</h2>
+        <div className="faq">
+          {l.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+        </div>
+      </section>
+
+      <section className="closing">
+        <h2>{l.closingTitle}</h2>
+        <Link className="btn" href="/dashboard">{l.appBtn} <IconArrowRight /></Link>
+      </section>
       <Footer />
-    </>
+    </main>
   );
 }

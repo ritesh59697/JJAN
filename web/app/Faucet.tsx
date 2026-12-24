@@ -36,24 +36,24 @@ export function Faucet() {
 
   return (
     <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-      <div className="row" style={{ gap: 20 }}>
+      <div className="row balance" style={{ gap: 28 }}>
         <div>
-          <div style={{ fontSize: 20, fontWeight: 700 }}>
+          <div className="n">
             {mkrwLoading ? <span className="skeleton" style={{ width: 92, height: 18 }} /> : fmt(mkrw as bigint | undefined)}{" "}
             <span style={{ color: "var(--muted)", fontSize: 13, fontWeight: 400 }}>mKRW</span>
           </div>
-          <div className="mono" style={{ fontSize: 11, color: "var(--muted)" }}>{t.faucet.stablecoinBalance}</div>
+          <div className="l">{t.faucet.stablecoinBalance}</div>
         </div>
         <div>
-          <div style={{ fontSize: 20, fontWeight: 700 }}>
+          <div className="n">
             {ethLoading ? <span className="skeleton" style={{ width: 56, height: 18 }} /> : eth ? Number(eth.formatted).toFixed(4) : "-"}{" "}
             <span style={{ color: "var(--muted)", fontSize: 13, fontWeight: 400 }}>ETH</span>
           </div>
-          <div className="mono" style={{ fontSize: 11, color: "var(--muted)" }}>{t.faucet.forGas}</div>
+          <div className="l">{t.faucet.forGas}</div>
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-        <button className="gold" onClick={mint} disabled={isPending || mining || decimals === undefined}>
+        <button className="ghost" onClick={mint} disabled={isPending || mining || decimals === undefined}>
           {isPending ? t.faucet.confirmWallet : mining ? t.faucet.minting : t.faucet.getTestTokens.replace("{amount}", Number(FAUCET_AMOUNT).toLocaleString("en-US"))}
         </button>
         <TxLink hash={hash} />

@@ -91,7 +91,7 @@ export default function Dashboard() {
           <p className="sub">
             {t.dashboard.wrongChainDesc.replace("{id}", String(giwaTestnet.id))}
           </p>
-          <button className="gold" onClick={() => switchChain({ chainId: giwaTestnet.id })} disabled={switching}>
+          <button onClick={() => switchChain({ chainId: giwaTestnet.id })} disabled={switching}>
             {switching ? t.dashboard.switching : t.dashboard.switchNetwork}
           </button>
         </div>

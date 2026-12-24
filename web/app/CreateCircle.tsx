@@ -285,7 +285,7 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
         {isSuccess && <span className="pill ok"><IconCheck size={12} /> {t.create.created}</span>}
         <TxLink hash={hash} />
       </div>
-      {(error ?? invite.error) && <p className="notice" role="alert" style={{ color: "var(--accent)" }}>{error ?? invite.error}</p>}
+      {(error ?? invite.error) && <p className="notice bad" role="alert">{error ?? invite.error}</p>}
     </div>
   );
 }

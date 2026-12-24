@@ -83,7 +83,7 @@ export function JoinActions({
         {busy && <span className="pill">{t.detail.working}</span>}
         <TxLink hash={hash} />
       </div>
-      {error && <p className="notice" role="alert" style={{ color: "var(--accent)" }}>{error}</p>}
+      {error && <p className="notice bad" role="alert">{error}</p>}
     </div>
   );
 }

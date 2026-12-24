@@ -2,35 +2,13 @@
 
 import { useTranslation } from "@/lib/i18n";
 
+/** Shows the language you can switch to, in that language. */
 export function LanguageSwitcher() {
   const { language, setLanguage } = useTranslation();
-
+  const next = language === "en" ? "ko" : "en";
   return (
-    <div className="theme-switch" role="radiogroup" aria-label="Language selection" style={{ display: "inline-flex" }}>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={language === "en"}
-        aria-label="English"
-        title="English"
-        className={`theme-opt ${language === "en" ? "active" : ""}`}
-        onClick={() => setLanguage("en")}
-        style={{ fontSize: "11.5px", fontWeight: 600, padding: "0 10px", width: "auto", height: "28px" }}
-      >
-        English
-      </button>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={language === "ko"}
-        aria-label="한국어"
-        title="한국어"
-        className={`theme-opt ${language === "ko" ? "active" : ""}`}
-        onClick={() => setLanguage("ko")}
-        style={{ fontSize: "11.5px", fontWeight: 600, padding: "0 10px", width: "auto", height: "28px" }}
-      >
-        한국어
-      </button>
-    </div>
+    <button type="button" className="ghost small" lang={next} onClick={() => setLanguage(next)}>
+      {next === "ko" ? "한국어" : "English"}
+    </button>
   );
 }

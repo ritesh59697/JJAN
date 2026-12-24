@@ -197,7 +197,7 @@ function AskSeat({ link, me, onAsked }: { link: InviteLink; me: Address; onAsked
         <TxLink hash={hash} />
       </div>
       <p className="notice">{t.invite.askNotice}</p>
-      {error && <p className="notice" role="alert" style={{ color: "var(--accent)" }}>{error}</p>}
+      {error && <p className="notice bad" role="alert">{error}</p>}
     </>
   );
 }

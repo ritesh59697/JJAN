@@ -7,89 +7,14 @@ import { type Address } from "viem";
 import { abis } from "@/lib/contracts";
 import { useToken } from "@/lib/token";
 import { JoinActions } from "./JoinActions";
+import { Table } from "./Table";
 import { TxLink } from "./TxLink";
-import { IconCheck } from "./icons";
+import { IconArrowUpRight, IconCheck } from "./icons";
+import { giwaTestnet } from "@/lib/chain";
 import { useTranslation } from "@/lib/i18n";
 
 function short(a: string) {
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
-}
-
-function RoundNode({
-  member,
-  index,
-  circle,
-  isCurrent,
-  isDone,
-  isUser,
-  started,
-  name,
-}: {
-  name?: string;
-  member: Address;
-  index: number;
-  circle: Address;
-  isCurrent: boolean;
-  isDone: boolean;
-  isUser: boolean;
-  started: boolean;
-}) {
-  const { data: joined } = useReadContract({
-    address: circle,
-    abi: abis.circle as any,
-    functionName: "isMember",
-    args: [member],
-  });
-  const { t } = useTranslation();
-
-  return (
-    <div className={`round-node ${isCurrent ? "current" : ""} ${isDone ? "done" : ""}`}>
-      <div className="r" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{t.detail.roundRecipient.replace("{num}", String(index + 1))}</span>
-        {!started && (
-          joined ? (
-            <span style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              fontSize: "11px",
-              color: "var(--ok)",
-              backgroundColor: "var(--go-bg)",
-              border: "1px solid var(--go-border)",
-              padding: "2px 8px",
-              borderRadius: "999px",
-              fontWeight: 600
-            }}>
-              <IconCheck size={10} /> {t.detail.statusJoined}
-            </span>
-          ) : (
-            <span style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              fontSize: "11px",
-              color: "var(--accent)",
-              backgroundColor: "rgba(229, 72, 77, 0.06)",
-              border: "1px solid rgba(229, 72, 77, 0.22)",
-              padding: "2px 8px",
-              borderRadius: "999px",
-              fontWeight: 600
-            }}>
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block", flex: "none" }}>
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-              {t.detail.statusNotJoined}
-            </span>
-          )
-        )}
-      </div>
-      <div className="who mono">
-        {name ? `${name} · ` : ""}{short(member)}
-        {isUser ? ` (${t.invite.you})` : ""}
-      </div>
-    </div>
-  );
 }
 
 export function CircleDetail({
@@ -176,12 +101,17 @@ export function CircleDetail({
     contracts: members.map((m) => ({ ...base, functionName: "isMember", args: [m] })),
     query: { enabled: members.length > 0 && started === false, refetchInterval: 3000 },
   });
+  const { data: paidData } = useReadContracts({
+    contracts: members.map((m) => ({ ...base, functionName: "paid", args: [BigInt(currentRound), m] })),
+    query: { enabled: members.length > 0 && started === true && !finished, refetchInterval: 3000 },
+  });
+  const paidCount = started && !finished ? paidData?.filter((r) => r.result === true).length ?? 0 : 0;
   const joinedCount = joinedData?.filter((r) => r.result === true).length ?? 0;
   const allJoined = members.length > 0 && joinedCount >= members.length;
 
   // Count down on the chain's clock, not the phone's: a phone set a minute wrong would
   // offer "close round" too early or too late.
-  const { data: block } = useBlock({ query: { enabled: started === true && !finished, refetchInterval: 5000 } });
+  const { data: block } = useBlock({ query: { enabled: started === true && !finished, refetchInterval: 2000 } });
   useEffect(() => {
     if (!block) return;
     const skew = Number(block.timestamp) - Date.now() / 1000;
@@ -303,37 +233,38 @@ export function CircleDetail({
               </button>
             </div>
           )}
-          {localName && <p className="sub mono" style={{ margin: "4px 0 0" }}>{circle}</p>}
         </div>
         <span className={`pill ${started && !finished ? "ok" : ""}`} style={{ flexShrink: 0 }}>{status}</span>
       </div>
-      {!localName && <p className="sub mono" style={{ margin: "4px 0 12px" }}>{circle}</p>}
+      <a className="link mono" href={`${giwaTestnet.blockExplorers.default.url}/address/${circle}`} target="_blank" rel="noreferrer">
+        {short(circle)} <IconArrowUpRight size={13} />
+      </a>
 
-      <div className="stat">
-        <div><div className="n">{fmt(contribution)}</div><div className="l">{t.detail.mkrwRound}</div></div>
-        <div><div className="n">{members.length}</div><div className="l">{t.detail.members}</div></div>
-        <div><div className="n">{fmt(bond)}</div><div className="l">{t.detail.bond}</div></div>
-        <div><div className="n">{fmt(contribution !== undefined && contribution !== null ? contribution * BigInt(members.length) : undefined)}</div><div className="l">{t.detail.potRound}</div></div>
-      </div>
-
-      <div className="round-track">
-        {members.map((m, i) => (
-          <RoundNode
-            key={m}
-            member={m}
-            index={i}
-            circle={circle}
-            isCurrent={i === currentRound && !!started && !finished}
-            isDone={i < currentRound}
-            name={names?.[m.toLowerCase()]}
-            isUser={address !== undefined && m.toLowerCase() === address.toLowerCase()}
-            started={!!started}
-          />
-        ))}
-      </div>
-
+      <div className="circle-view">
+        <Table
+          label={t.detail.tableLabel}
+          seats={members.map((m, i) => ({
+            id: m,
+            name: address?.toLowerCase() === m.toLowerCase() ? t.invite.you : names?.[m.toLowerCase()] || m.slice(-4).toUpperCase(),
+            state: started ? (paidData?.[i]?.result === true && !finished ? "paid" : "in") : joinedData?.[i]?.result === true ? "in" : "empty",
+            isNext: !finished && i === currentRound,
+            isDone: i < currentRound,
+          }))}
+        >
+          <span className="pot-n">{fmt(contribution ? contribution * BigInt(paidCount) : contribution === undefined ? undefined : 0n)}</span>
+          <span className="pot-l">
+            {finished ? t.detail.finished : started ? t.detail.potNow : t.detail.seatsFilled.replace("{joined}", String(joinedCount)).replace("{total}", String(members.length))}
+          </span>
+        </Table>
+        <div className="circle-do">
+          <div className="stat three">
+            <div><div className="n">{fmt(contribution)}</div><div className="l">{t.detail.mkrwRound}</div></div>
+            <div><div className="n">{fmt(contribution !== undefined && contribution !== null ? contribution * BigInt(members.length) : undefined)}</div><div className="l">{t.detail.potRound}</div></div>
+            <div><div className="n">{fmt(bond)}</div><div className="l">{t.detail.bond}</div></div>
+          </div>
+          <div style={{ height: 18 }} />
       {warning && (
-        <p className="notice" style={{ color: "#ef4444", borderColor: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.05)" }}>
+        <p className="notice bad" role="alert">
           {warning}
         </p>
       )}
@@ -359,7 +290,7 @@ export function CircleDetail({
         )}
         {!started && (
           <button
-            className="gold"
+            className={allJoined ? "" : "ghost"}
             onClick={() => {
               if (!allJoined) {
                 setWarning(t.detail.warningJoinedAll);
@@ -387,7 +318,7 @@ export function CircleDetail({
               )
             )}
             <button
-              className="gold"
+              className={canClose ? "" : "ghost"}
               onClick={() => {
                 if (!canClose) {
                   setWarning(t.detail.warningRoundNotOver.replace("{time}", formatTime(timeLeft)));
@@ -414,13 +345,15 @@ export function CircleDetail({
         <TxLink hash={hash} />
       </div>
 
-      {error && <p className="notice" role="alert" style={{ color: "var(--accent)" }}>{error}</p>}
+      {error && <p className="notice bad" role="alert">{error}</p>}
       {started === false && canLeave && <p className="notice">{t.detail.leaveNotice}</p>}
       {started === false && isOldCircle && <p className="notice">{t.detail.oldCircleNotice}</p>}
 
       <p className="notice">
         {t.detail.nonCustodialNotice}
       </p>
+        </div>
+      </div>
     </div>
   );
 }

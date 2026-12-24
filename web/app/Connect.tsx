@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useAccount, useConnect, useDisconnect, useChainId, useSwitchChain } from "wagmi";
 import { giwaTestnet } from "@/lib/chain";
+import { useTranslation } from "@/lib/i18n";
 import { IconChevronDown } from "./icons";
 
 function short(a?: string) {
@@ -10,6 +11,7 @@ function short(a?: string) {
 }
 
 export function Connect() {
+  const { t } = useTranslation();
   const { address, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
@@ -35,7 +37,7 @@ export function Connect() {
     const injected = connectors[0];
     return (
       <button onClick={() => connect({ connector: injected })} disabled={isPending}>
-        {isPending ? "Connecting…" : "Connect wallet"}
+        {isPending ? t.wallet.connecting : t.wallet.connect}
       </button>
     );
   }
@@ -46,8 +48,8 @@ export function Connect() {
     <div className="connect-container" ref={dropdownRef}>
       <div className="row" style={{ flexWrap: "nowrap" }}>
         {wrongChain && (
-          <button className="gold" onClick={() => switchChain({ chainId: giwaTestnet.id })}>
-            Switch to GIWA
+          <button onClick={() => switchChain({ chainId: giwaTestnet.id })}>
+            {t.wallet.switch}
           </button>
         )}
         <button
@@ -70,7 +72,7 @@ export function Connect() {
               setIsDropdownOpen(false);
             }}
           >
-            Disconnect
+            {t.wallet.disconnect}
           </button>
         </div>
       )}

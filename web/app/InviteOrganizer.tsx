@@ -116,7 +116,7 @@ export function InviteOrganizer({
         <TxLink hash={hash} />
       </div>
       <p className="notice">{t.invite.lockNotice}</p>
-      {error && <p className="notice" role="alert" style={{ color: "var(--accent)" }}>{error}</p>}
+      {error && <p className="notice bad" role="alert">{error}</p>}
     </>
   );
 }
