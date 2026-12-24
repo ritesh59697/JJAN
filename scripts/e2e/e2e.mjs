@@ -43,7 +43,7 @@ const btn = (p, re) => p.getByRole("button", { name: re }).first();
 // A wallet that already has test money skips straight to joining.
 const money = async (p) => { await btn(p, /Get free test money|Join with|Step 1 of 2/).waitFor(); const g = btn(p, /Get free test money/); if (await g.count()) await g.click(); };
 const connect = async (p) => { await p.getByRole("button", { name: /connect wallet/i }).last().click(); };
-const shot = async (p, n) => { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) console.log(`OVERFLOW ${n} ${o}px`); return p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true }); };
+const shot = async (p, n) => { await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) console.log(`OVERFLOW ${n} ${o}px`); return p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true }); };
 const step = (s) => console.log("ok  " + s);
 
 // A circle on the live v1.1 and v1 factories (forked): approve, then join, no exit.

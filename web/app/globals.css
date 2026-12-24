@@ -169,6 +169,7 @@ footer nav a:hover { color: var(--text); }
 .label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .notice { margin-top: 14px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
 .notice.bad { color: var(--accent); }
+.notice + .row { margin-top: 14px; }
 .empty { padding: 20px 0; color: var(--muted); }
 .pill, .tagchip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--sunken); color: var(--muted); font-size: 13px; line-height: 1.5; white-space: nowrap; }
 .pill.ok, .tagchip.turn, .tagchip.verified { background: var(--jade-soft); color: var(--jade); }
