@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useAccount, useBlock, useReadContract } from "wagmi";
+import { useState, useEffect, useRef } from "react";
+import { useAccount } from "wagmi";
+import { nameOf, saveCircleName, timeLeft as inWords, useChainNow, useNames } from "@/lib/circles";
 import { useReads } from "@/lib/reads";
 import { useTx } from "@/lib/useTx";
 import { type Address } from "viem";
 import { abis, isTeamCircle } from "@/lib/contracts";
 import { useToken } from "@/lib/token";
 import { JoinActions } from "./JoinActions";
-import { Table } from "./Table";
+import { Table, type Flow } from "./Table";
 import { TxLink } from "./TxLink";
 import { IconArrowUpRight, IconCheck } from "./icons";
 import { giwaTestnet } from "@/lib/chain";
@@ -30,35 +31,16 @@ export function CircleDetail({
   const base = { address: circle, abi: abis.circle as any } as const;
   const { t } = useTranslation();
 
-  const [warning, setWarning] = useState<string | null>(null);
-  const [now, setNow] = useState<number>(Math.floor(Date.now() / 1000));
-
-  const [localName, setLocalName] = useState<string>("");
+  const saved = useNames(circle);
+  const localName = saved.circle || name || "";
+  const people = { ...saved.people, ...names };
+  const [asking, setAsking] = useState(false); // closing while someone has not paid needs a second yes
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
 
-  useEffect(() => {
-    const loadName = () => {
-      const stored = localStorage.getItem(`jjan_circle_name_${circle.toLowerCase()}`);
-      setLocalName(stored || name || "");
-      setNameInput(stored || name || "");
-    };
-    loadName();
-    window.addEventListener("jjan_name_update", loadName);
-    return () => window.removeEventListener("jjan_name_update", loadName);
-  }, [circle, name]);
-
   const saveName = () => {
-    const trimmed = nameInput.trim();
-    if (trimmed) {
-      localStorage.setItem(`jjan_circle_name_${circle.toLowerCase()}`, trimmed);
-      setLocalName(trimmed);
-    } else {
-      localStorage.removeItem(`jjan_circle_name_${circle.toLowerCase()}`);
-      setLocalName("");
-    }
+    saveCircleName(circle, nameInput);
     setIsEditingName(false);
-    window.dispatchEvent(new Event("jjan_name_update"));
   };
 
   const { data, refetch } = useReads({
@@ -110,29 +92,33 @@ export function CircleDetail({
   const joinedCount = joinedData?.filter((r) => r.result === true).length ?? 0;
   const allJoined = members.length > 0 && joinedCount >= members.length;
 
-  // Count down on the chain's clock, not the phone's: a phone set a minute wrong would
-  // offer "close round" too early or too late.
-  const { data: block } = useBlock({ query: { enabled: started === true && !finished, refetchInterval: 2000 } });
-  useEffect(() => {
-    if (!block) return;
-    const skew = Number(block.timestamp) - Date.now() / 1000;
-    const tick = () => setNow(Math.floor(Date.now() / 1000 + skew));
-    tick();
-    const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [block]);
-
+  const now = useChainNow(started === true && !finished);
   const endTime = roundStart !== undefined && roundStart !== null && roundDuration !== undefined && roundDuration !== null
     ? Number((roundStart as bigint) + (roundDuration as bigint))
     : 0;
-  const timeLeft = endTime > now ? endTime - now : 0;
-  const canClose = !!block && timeLeft === 0;
+  const canClose = now !== undefined && endTime > 0 && now >= endTime;
+  const left = now === undefined ? "…" : canClose ? t.home.over : t.home.left.replace("{time}", inWords(endTime - now, t.home));
 
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m}:${s < 10 ? "0" : ""}${s}`;
-  };
+  // Coins move when the chain says a friend paid or a round was paid out, whoever pressed it.
+  const seen = useRef<{ round: number; paid: boolean[] } | null>(null);
+  const [flow, setFlow] = useState<Flow>();
+  const [live, setLive] = useState(false); // a round was paid out while this page was open
+  const paidList = paidData?.map((r) => r.result === true);
+  const paidKey = paidList?.join();
+  useEffect(() => {
+    if (!started) return;
+    const before = seen.current;
+    if (before && currentRound > before.round) {
+      setFlow({ key: `out${currentRound}`, seats: [currentRound - 1], out: true });
+      setLive(true);
+      setAsking(false);
+    } else if (before && paidList && before.round === currentRound) {
+      const fresh = paidList.flatMap((p, i) => (p && before.paid.length > 0 && !before.paid[i] ? [i] : []));
+      if (fresh.length > 0) setFlow({ key: `in${currentRound}-${paidKey}`, seats: fresh });
+    }
+    seen.current = { round: currentRound, paid: paidList ?? (before?.round === currentRound ? before.paid : []) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, currentRound, paidKey]);
 
   // Refreshed like the rest: this wallet may have joined or paid from another tab.
   const { data: mine, refetch: refetchMine } = useReads({
@@ -156,9 +142,7 @@ export function CircleDetail({
   };
   const { run, busy, hash, error } = useTx(refreshAll);
 
-  useEffect(() => {
-    setWarning(null);
-  }, [address, circle]);
+  useEffect(() => setAsking(false), [address]);
 
   const needsAllowance =
     contribution !== undefined && contribution !== null && allowance !== undefined && (allowance as bigint) < contribution;
@@ -180,6 +164,33 @@ export function CircleDetail({
     ? t.detail.roundOf.replace("{current}", String(currentRound + 1)).replace("{total}", String(members.length))
     : t.detail.waitingMembers;
 
+  const who = (m: Address) => nameOf(m, address, people, t.invite.you);
+  const list = (all: Address[]) => all.map(who).join(", ");
+  const full = contribution ? contribution * BigInt(members.length) : undefined;
+  const late = members.filter((_, i) => paidData?.[i]?.result !== true);
+  const missing = members.filter((_, i) => joinedData?.[i]?.result !== true);
+  const turn = members[currentRound];
+  const lastPot = currentRound > 0 ? members[currentRound - 1] : undefined;
+  const isMe = (m?: Address) => !!m && m.toLowerCase() === address?.toLowerCase();
+  const myTurn = isMe(turn);
+  const inCircle = isMemberOfCircle === true;
+  const now_ = t.now;
+  const potTo = myTurn ? t.home.yourPot : turn ? t.home.theirPot.replace("{name}", who(turn)) : "";
+  const say = (x: string) => money(x, contribution).replace("{pot}", fmt(full)).replace("{bond}", fmt(bond)).replace("{joined}", String(joinedCount)).replace("{total}", String(members.length));
+
+  // One sentence for where things stand, and what it means for this wallet.
+  const [title, desc] =
+    started === undefined || started === null || (started && !finished && !paidData) ? ["…", ""]
+    : finished ? (myBond ? [now_.bond, say(now_.bondDesc)] : [now_.done, inCircle ? now_.doneDesc : ""])
+    : !started ? (
+      allJoined ? [now_.start, isInvited ? now_.startDesc : ""]
+      : isInvited && isMemberOfCircle === false ? [now_.join, now_.joinDesc]
+      : [now_.waitJoin.replace("{names}", list(missing)), ""])
+    : inCircle && !paidThisRound ? (canClose ? [now_.late, now_.lateDesc] : [say(now_.pay), `${potTo} ${left}`])
+    : canClose ? [myTurn ? now_.closeMine : now_.close.replace("{name}", turn ? who(turn) : ""), late.length ? now_.closeLate.replace("{names}", list(late)) : now_.closeDesc]
+    : late.length ? [inCircle ? now_.paid : now_.running, `${now_.waitPay.replace("{names}", list(late))} ${left}`]
+    : [now_.allPaid, `${potTo} ${left}`];
+
   return (
     <div className="card">
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -195,62 +206,45 @@ export function CircleDetail({
                 onKeyDown={(e) => {
                   if (e.key === "Enter") saveName();
                   if (e.key === "Escape") {
-                    setNameInput(localName);
                     setIsEditingName(false);
                   }
                 }}
                 autoFocus
               />
               <button onClick={saveName} className="chip-btn" style={{ padding: "8px 12px" }}>{t.detail.saveBtn}</button>
-              <button onClick={() => { setNameInput(localName); setIsEditingName(false); }} className="chip-btn ghost" style={{ padding: "8px 12px" }}>{t.detail.cancelBtn}</button>
+              <button onClick={() => setIsEditingName(false)} className="chip-btn ghost" style={{ padding: "8px 12px" }}>{t.detail.cancelBtn}</button>
             </div>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <h2 style={{ margin: 0 }}>{localName || `Circle ${short(circle)}`}</h2>
+              <h2 style={{ margin: 0 }}>{localName || t.home.unnamed.replace("{n}", members.length ? String(members.length) : "…")}</h2>
               {isTeamCircle(members) && <span className="tagchip">{t.row.teamDemo}</span>}
               {verifiedOnly && <span className="tagchip verified"><IconCheck size={12} /> {t.row.verifiedChip}</span>}
-              <button
-                onClick={() => setIsEditingName(true)}
-                className="chip-btn"
-                style={{ padding: "0 12px" }}
-              >
-                {t.detail.renameBtn}
-              </button>
             </div>
           )}
         </div>
         <span className={`pill ${started && !finished ? "ok" : ""}`} style={{ flexShrink: 0 }}>{status}</span>
       </div>
-      <a className="link mono" href={`${giwaTestnet.blockExplorers.default.url}/address/${circle}`} target="_blank" rel="noreferrer">
-        {short(circle)} <IconArrowUpRight size={16} />
-      </a>
-
       <div className="circle-view">
         <Table
           label={t.detail.tableLabel}
           seats={members.map((m, i) => ({
             id: m,
-            name: address?.toLowerCase() === m.toLowerCase() ? t.invite.you : names?.[m.toLowerCase()] || m.slice(-4).toUpperCase(),
+            name: who(m),
             state: started ? (paidData?.[i]?.result === true && !finished ? "paid" : "in") : joinedData?.[i]?.result === true ? "in" : "empty",
             isNext: !finished && i === currentRound,
             isDone: i < currentRound,
           }))}
+          flow={flow}
           fill={members.length ? paidCount / members.length : 0}
-          amount={fmt(contribution ? contribution * BigInt(paidCount) : contribution === undefined ? undefined : 0n)}
-          caption={finished ? t.detail.finished : started ? t.detail.potNow : t.detail.seatsFilled.replace("{joined}", String(joinedCount)).replace("{total}", String(members.length))}
+          amount={started === false ? joinedCount : fmt(contribution ? contribution * BigInt(paidCount) : contribution === undefined ? undefined : 0n)}
+          caption={started === false ? t.detail.seatsFilled.replace("{total}", String(members.length)) : t.detail.potNow}
         />
         <div className="circle-do">
-          <div className="stat three">
-            <div><div className="n">{fmt(contribution)}</div><div className="l">{t.detail.mkrwRound}</div></div>
-            <div><div className="n">{fmt(contribution !== undefined && contribution !== null ? contribution * BigInt(members.length) : undefined)}</div><div className="l">{t.detail.potRound}</div></div>
-            <div><div className="n">{fmt(bond)}</div><div className="l">{t.detail.bond}</div></div>
-          </div>
-          <div style={{ height: 16 }} />
-      {warning && (
-        <p className="notice bad" role="alert">
-          {warning}
-        </p>
-      )}
+          {started && lastPot && (finished || !canClose) && (
+            <p className="paid-out" role="status"><IconCheck /> {isMe(lastPot) ? now_.paidOutMine : now_.paidOut.replace("{name}", who(lastPot))} {finished || !live ? "" : myTurn ? now_.nextMine : now_.next.replace("{name}", turn ? who(turn) : "")}</p>
+          )}
+          <h3 className="now-title">{title}</h3>
+          {desc && <p className="now-desc">{desc}</p>}
 
       {started === false && isMemberOfCircle === false && isInvited && token && bond !== undefined && bond !== null && contribution && (
         <JoinActions
@@ -265,64 +259,39 @@ export function CircleDetail({
       )}
       {!!address && members.length > 0 && !isInvited && outsiderNote && <p className="notice">{outsiderNote}</p>}
 
-      <div className="row" style={{ marginTop: 8 }}>
-        {!started && isMemberOfCircle === true && canLeave && (
-          <button className="ghost" style={{ order: 1 }} onClick={() => tx("leave")} disabled={busy}>
-            {t.detail.leaveBtn}
-          </button>
+      {asking && (
+        <div className="ask-close" role="alert">
+          <p>{late.some(isMe) ? myBond === 0n ? now_.sureNoBond : money(now_.sureMine, contribution && myBond !== undefined && myBond < contribution ? myBond : contribution) : now_.sure.replace("{names}", list(late))}</p>
+          <div className="row">
+            <button className="warn" onClick={() => setAsking(false)} disabled={busy}>{late.some(isMe) ? now_.goBack : now_.wait}</button>
+            <button className="ghost" onClick={() => tx("closeRound")} disabled={busy}>{now_.anyway}</button>
+          </div>
+        </div>
+      )}
+
+      <div className="row now-act">
+        {started === false && isInvited && allJoined && (
+          <button onClick={() => tx("start")} disabled={busy}>{t.detail.startCircle}</button>
         )}
-        {started === false && (isInvited || allJoined) && (
-          <button
-            className={allJoined ? "" : "ghost"}
-            onClick={() => {
-              if (!allJoined) {
-                setWarning(t.detail.warningJoinedAll);
-                return;
-              }
-              setWarning(null);
-              tx("start");
-            }}
-            disabled={busy || !allJoined}
-          >
-            {allJoined ? t.detail.startCircle : t.detail.startCircleStatus.replace("{joined}", String(joinedCount)).replace("{total}", String(members.length))}
-          </button>
+        {!started && inCircle && canLeave && (
+          <button className="ghost" onClick={() => tx("leave")} disabled={busy}>{t.detail.leaveBtn}</button>
         )}
-        {started && !finished && (
-          <>
-            {isMemberOfCircle === true && (
-              needsAllowance && !paidThisRound ? (
-                <button onClick={allowRounds} disabled={busy}>
-                  {money(t.detail.allowRound, contribution! * BigInt(members.length - currentRound))}
-                </button>
-              ) : (
-                <button onClick={() => tx("contribute")} disabled={busy || paidThisRound === true}>
-                  {paidThisRound ? (<><IconCheck /> {t.detail.contributedBtn}</>) : money(t.detail.payRound, contribution)}
-                </button>
-              )
-            )}
-            <button
-              className={canClose ? "" : "ghost"}
-              onClick={() => {
-                if (!canClose) {
-                  setWarning(t.detail.warningRoundNotOver.replace("{time}", formatTime(timeLeft)));
-                  return;
-                }
-                setWarning(null);
-                tx("closeRound");
-              }}
-              disabled={busy || !canClose}
-            >
-              {canClose ? t.detail.closeRoundPay : t.detail.closeRoundTimer.replace("{time}", formatTime(timeLeft))}
-            </button>
-          </>
+        {started && !finished && inCircle && paidThisRound === false && (
+          needsAllowance ? (
+            <button onClick={allowRounds} disabled={busy}>{money(t.detail.allowRound, contribution! * BigInt(members.length - currentRound))}</button>
+          ) : (
+            <button onClick={() => tx("contribute")} disabled={busy}>{money(t.detail.payRound, contribution)}</button>
+          )
+        )}
+        {started && !finished && inCircle && paidThisRound && <span className="did"><IconCheck /> {t.detail.contributedBtn}</span>}
+        {started && !finished && canClose && !asking && (
+          <button className={inCircle && !paidThisRound ? "ghost" : ""} onClick={() => (late.length ? setAsking(true) : tx("closeRound"))} disabled={busy || !paidData}>
+            {inCircle && !paidThisRound ? now_.closeUnpaid : t.detail.closeRoundPay}
+          </button>
         )}
         {finished && isInvited && (
-          <button
-            onClick={() => tx("withdrawBond")}
-            disabled={busy || myBond === undefined || myBond === null || myBond === 0n}
-          >
-            {myBond === 0n ? (<><IconCheck /> {t.detail.bondClaimed}</>) : t.detail.withdrawBond}
-          </button>
+          myBond === 0n ? <span className="did"><IconCheck /> {t.detail.bondClaimed}</span>
+          : <button onClick={() => tx("withdrawBond")} disabled={busy || !myBond}>{t.detail.withdrawBond}</button>
         )}
         {busy && <span className="pill">{t.detail.working}</span>}
         <TxLink hash={hash} />
@@ -332,9 +301,18 @@ export function CircleDetail({
       {started === false && canLeave && isInvited && <p className="notice">{t.detail.leaveNotice}</p>}
       {started === false && isOldCircle && isInvited && <p className="notice">{t.detail.oldCircleNotice}</p>}
 
-      <p className="notice">
-        {t.detail.nonCustodialNotice}
-      </p>
+          <div className="stat three">
+            <div><div className="n">{fmt(contribution)}</div><div className="l">{t.detail.mkrwRound}</div></div>
+            <div><div className="n">{fmt(full)}</div><div className="l">{t.detail.potRound}</div></div>
+            <div><div className="n">{fmt(bond)}</div><div className="l">{t.detail.bond}</div></div>
+          </div>
+          <p className="notice">{t.detail.nonCustodialNotice}</p>
+          <div className="circle-foot">
+            <a className="link mono" href={`${giwaTestnet.blockExplorers.default.url}/address/${circle}`} target="_blank" rel="noreferrer">
+              {short(circle)} <IconArrowUpRight size={16} />
+            </a>
+            {!isEditingName && <button className="chip-btn" onClick={() => { setNameInput(localName); setIsEditingName(true); }}>{t.detail.renameBtn}</button>}
+          </div>
         </div>
       </div>
     </div>

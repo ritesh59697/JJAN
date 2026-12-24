@@ -18,8 +18,8 @@ const HANDFUL = [0, 1, 2, 3, 4]; // coins that fly for one payment
 /** The table seen from above: members sit in payout order, clockwise from the top, around
  *  the bowl that holds the pot. `flow` moves coins from seats to the bowl, or from the bowl
  *  to a seat. Change its key to play it again. */
-export function Table({ seats, amount, caption, fill, flow, label, note }: {
-  seats: Seat[]; amount: ReactNode; caption: ReactNode; fill: number; flow?: Flow; label: string; note?: ReactNode;
+export function Table({ seats, amount, caption, fill, flow, label, note, mini }: {
+  seats: Seat[]; amount: ReactNode; caption: ReactNode; fill: number; flow?: Flow; label: string; note?: ReactNode; mini?: boolean; // no names or amount, for cards
 }) {
   const brass = useId().replace(/:/g, "");
   const at = (i: number): CSSProperties => {
@@ -28,7 +28,7 @@ export function Table({ seats, amount, caption, fill, flow, label, note }: {
   };
   return (
     <div className="table-set">
-      <div className={`table ${seats.length > 6 ? "many" : ""}`} role="group" aria-label={label}>
+      <div className={`table ${mini ? "mini" : seats.length > 6 ? "many" : ""}`} role="group" aria-label={label}>
         <div className="table-ring" />
         <Bowl fill={fill} />
         <svg width="0" height="0" className="defs" aria-hidden><defs><Brass id={brass} /></defs></svg>
@@ -39,17 +39,17 @@ export function Table({ seats, amount, caption, fill, flow, label, note }: {
           {seats.map((s, i) => (
             <li key={s.id} className={`seat ${s.state} ${s.isNext ? "next" : ""} ${s.isDone ? "done" : ""}`} style={at(i)}>
               <span className="seat-face">
-                {i + 1}
+                {!mini && i + 1}
                 {s.isDone && <svg className="seat-got" viewBox="-16 -16 32 32" aria-hidden><Coin id={brass} /></svg>}
-                {s.state === "paid" && <b className="seat-mark"><IconCheck size={12} /></b>}
+                {s.state === "paid" && <b className="seat-mark"><IconCheck size={mini ? 8 : 12} /></b>}
                 {s.state === "missed" && <b className="seat-mark bad"><IconClose size={12} /></b>}
               </span>
-              <span className="seat-name">{s.name}</span>
+              <span className={mini ? "sr" : "seat-name"}>{s.name}</span>
             </li>
           ))}
         </ol>
       </div>
-      <p className="pot"><span className="pot-n">{amount}</span> <span className="pot-l">{caption}</span></p>
+      {!mini && <p className="pot"><span className="pot-n">{amount}</span> <span className="pot-l">{caption}</span></p>}
       {note}
     </div>
   );

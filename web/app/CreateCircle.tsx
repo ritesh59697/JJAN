@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
 import { isAddress, getAddress, parseEventLogs, type Address } from "viem";
 import { abis, addresses } from "@/lib/contracts";
+import { giwaTestnet } from "@/lib/chain";
+import { saveCircleName } from "@/lib/circles";
+import { Table } from "./Table";
 import { TxLink } from "./TxLink";
 import { IconCheck, IconClose } from "./icons";
 import { useTranslation } from "@/lib/i18n";
@@ -21,19 +24,24 @@ const fmtNum = (s: string) => {
   return (n === "" ? "0" : Number(n).toLocaleString("en-US")) + (dec !== undefined ? "." + dec : "");
 };
 
-export function CreateCircle({ onCreated }: { onCreated: () => void }) {
+const MOST = 12; // seats the table can show clearly
+const LENGTHS = [["week", 10080], ["month", 43200], ["day", 1440], ["test", 5]] as const; // minutes
+
+export function CreateCircle({ onCreated }: { onCreated: (circle?: Address) => void }) {
+  const [step, setStep] = useState(0);
   const { address } = useAccount();
   const [circleName, setCircleName] = useState("");
   const [members, setMembers] = useState<string[]>(["", ""]);
   const [amount, setAmount] = useState("100000");
-  const [bond, setBond] = useState("50000");
-  const [minutes, setMinutes] = useState("5");
+  const [ownBond, setBond] = useState<string>(); // half a round until someone types their own
+  const [minutes, setMinutes] = useState(String(LENGTHS[giwaTestnet.testnet ? 3 : 0][1])); // on a test network a payout should be minutes away
   const [error, setError] = useState<string | null>(null);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const { t } = useTranslation();
   // Until this resolves we don't know which createCircle signature the factory has.
   const { config: dojang, isLoading: factoryLoading } = useFactoryDojang();
   const { parse, decimals } = useToken(addresses.mkrw);
+  const bond = ownBond ?? String(Number(amount || 0) / 2);
   // Factories before 1.2 have no invites: fall back to typing addresses.
   const { isSuccess: hasInvites } = useReadContract({ address: addresses.factory, abi: abis.factory as any, functionName: "MAX_NOTE" });
   const [mode, setMode] = useState<"link" | "list">("link");
@@ -54,30 +62,17 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
 
   useEffect(() => {
     // let the parent refresh the list once the tx confirms
-    if (isSuccess) {
-      onCreated();
-      if (receipt && circleName.trim()) {
-        try {
-          const logs = parseEventLogs({
-            abi: abis.factory,
-            eventName: "CircleCreated",
-            logs: receipt.logs,
-          }) as any[];
-          if (logs && logs.length > 0) {
-            const createdAddress = logs[0].args.circle;
-            if (createdAddress) {
-              localStorage.setItem(`jjan_circle_name_${createdAddress.toLowerCase()}`, circleName.trim());
-              window.dispatchEvent(new Event("jjan_name_update"));
-            }
-          }
-        } catch (e) {
-          console.error("Failed to parse logs for circle name:", e);
-        }
-      }
-      setMembers(["", ""]);
-      setCircleName("");
+    if (isSuccess && receipt) {
+      let made: Address | undefined;
+      try {
+        const [log] = parseEventLogs({ abi: abis.factory, eventName: "CircleCreated", logs: receipt.logs }) as any[];
+        made = log?.args.circle;
+      } catch {}
+      if (made && circleName.trim()) saveCircleName(made, circleName);
+      onCreated(made);
     }
-  }, [isSuccess, receipt, onCreated, circleName]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSuccess, receipt]);
 
   function addMyWallet() {
     if (!address) return;
@@ -113,20 +108,30 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
     window.location.href = inviteUrl(link);
   }
 
-  function submit() {
+  /** The typed wallets in order, or null after saying what is wrong with them. */
+  function checkMembers(): { normalized: Address[] } | null {
+    const fail = (e: string) => { setError(e); return null; };
     setError(null);
-    if (byLink) return void makeInvite();
     const order = members
       .map((s) => s.trim())
       .filter(Boolean);
-    if (order.length < 2) return setError(t.create.errMinMembers);
+    if (order.length < 2) return fail(t.create.errMinMembers);
     // Accept any-case addresses (don't require a checksum), then normalize.
     const invalid = order.find((a) => !isAddress(a, { strict: false }));
-    if (invalid) return setError(t.create.errInvalidAddr.replace("{addr}", invalid));
+    if (invalid) return fail(t.create.errInvalidAddr.replace("{addr}", invalid));
     const normalized = order.map((a) => getAddress(a)) as Address[];
     const lower = normalized.map((a) => a.toLowerCase());
     if (new Set(lower).size !== lower.length)
-      return setError(t.create.errDuplicateAddr);
+      return fail(t.create.errDuplicateAddr);
+    return { normalized };
+  }
+
+  function submit() {
+    setError(null);
+    if (byLink) return void makeInvite();
+    const checked = checkMembers();
+    if (!checked) return;
+    const { normalized } = checked;
     if (verifiedOnly) {
       const unverified = normalized.find((a) => verified[a.toLowerCase()] !== true);
       if (unverified) return setError(t.create.errNotVerified.replace("{addr}", unverified));
@@ -150,36 +155,42 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
     }
   }
 
+  const n = byLink ? Number(seats) : members.length;
+  const count = (v: number) => setSeats(String(Math.min(MOST, Math.max(2, v))));
+  const won = (v: number) => `${v.toLocaleString("en-US")} mKRW`;
+  const length = LENGTHS.find(([, m]) => String(m) === minutes);
+  const [custom, setCustom] = useState(false);
+  const busy = isPending || mining || invite.busy;
+  const ready = [n >= 2, Number(amount) > 0 && Number(minutes) > 0, true][step];
+  const say = (x: string) => x.replace("{n}", String(n)).replace("{amount}", won(Number(amount))).replace("{pot}", won(Number(amount) * n)).replace("{bond}", won(Number(bond)))
+    .replace("{length}", length ? t.make.lasts[length[0]] : t.invite.minutes.replace("{n}", minutes));
+
+  // On a phone the next step would otherwise open halfway down.
+  const form = useRef<HTMLFormElement>(null);
+  const go = (to: number) => { setStep(to); form.current?.scrollIntoView({ block: "start" }); };
+
   return (
-    <div className="card">
-      <h2>{t.create.title}</h2>
-      <p className="sub">{t.create.desc}</p>
-
-      <div style={{ marginBottom: "16px" }}>
-        <label>{t.create.circleNameLabel}</label>
-        <input
-          type="text"
-          maxLength={NAME_MAX}
-          placeholder={t.create.circleNamePlaceholder}
-          value={circleName}
-          onChange={(e) => setCircleName(e.target.value)}
-        />
+    <form ref={form} className="card make" onSubmit={(e) => { e.preventDefault(); if (!ready || (step === 0 && !byLink && !checkMembers())) return; if (step < 2) go(step + 1); else submit(); }}>
+      <div className="make-table">
+        <Table label={t.detail.tableLabel} fill={step === 0 ? 0 : 1} amount={step === 0 ? n : (Number(amount) * n).toLocaleString("en-US")} caption={step === 0 ? t.make.seatsCaption : t.make.potCaption}
+          seats={Array.from({ length: n }, (_, i) => ({ id: String(i), name: byLink ? (i === 0 ? t.invite.you : t.make.friend) : members[i].slice(-4).toUpperCase(), state: i === 0 || step > 0 ? "in" : "empty" }))} />
       </div>
+      <div className="make-step">
+        <p className="make-count">{t.make.stepOf.replace("{n}", String(step + 1))}</p>
+        <h2>{t.make.titles[step]}</h2>
 
-      {hasInvites && (
-        <div className="seg" role="group">
-          <button type="button" aria-pressed={byLink} onClick={() => setMode("link")}>{t.create.modeLink}</button>
-          <button type="button" aria-pressed={!byLink} onClick={() => setMode("list")}>{t.create.modeList}</button>
-        </div>
-      )}
-
-      {byLink ? (
-        <div style={{ marginBottom: 16 }}>
-          <p className="sub">{t.create.modeLinkDesc}</p>
-          <label htmlFor="seats">{t.create.seatsLabel}</label>
-          <input id="seats" inputMode="numeric" value={seats} onChange={(e) => setSeats(e.target.value.replace(/\D/g, ""))} />
-        </div>
-      ) : (<>
+        {step === 0 && (<>
+          <label htmlFor="cname">{t.create.circleNameLabel}</label>
+          <input id="cname" type="text" maxLength={NAME_MAX} placeholder={t.create.circleNamePlaceholder} value={circleName} onChange={(e) => setCircleName(e.target.value)} />
+          {byLink ? (<>
+            <label htmlFor="seats">{t.create.seatsLabel}</label>
+            <div className="stepper">
+              <button type="button" className="icon-btn" aria-label={t.make.fewer} disabled={n <= 2} onClick={() => count(n - 1)}>−</button>
+              <input id="seats" inputMode="numeric" value={seats} onChange={(e) => setSeats(e.target.value.replace(/\D/g, "").slice(0, 2))} onBlur={() => count(n)} />
+              <button type="button" className="icon-btn" aria-label={t.make.more} disabled={n >= MOST} onClick={() => count(n + 1)}>+</button>
+            </div>
+            <p className="notice">{t.create.modeLinkDesc}</p>
+          </>) : (<>
       <div className="label-row">
         <label>{t.create.memberWalletsLabel}</label>
         {address && (
@@ -244,8 +255,26 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
         </button>
       </div>
 
-      </>)}
+          </>)}
+          {hasInvites && <button type="button" className="plain-btn" onClick={() => setMode(byLink ? "list" : "link")}>{byLink ? t.make.useAddresses : t.make.useLink}</button>}
+        </>)}
 
+        {step === 1 && (<>
+          <label htmlFor="amount">{t.create.contributionLabel}</label>
+          <input id="amount" inputMode="numeric" value={fmtNum(amount)} onChange={(e) => setAmount(rawNum(e.target.value))} />
+          <label id="len">{t.make.lengthLabel}</label>
+          <div className="chips" role="group" aria-labelledby="len">
+            {LENGTHS.map(([k, m]) => <button key={k} type="button" aria-pressed={!custom && minutes === String(m)} onClick={() => { setCustom(false); setMinutes(String(m)); }}>{t.make.lengths[k]}</button>)}
+            <button type="button" aria-pressed={custom} onClick={() => setCustom(true)}>{t.make.other}</button>
+          </div>
+          {custom && (<><label htmlFor="mins">{t.create.roundLengthLabel}</label><input id="mins" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(rawNum(e.target.value))} /></>)}
+          <label htmlFor="bond">{t.create.bondLabel}</label>
+          <input id="bond" inputMode="numeric" value={fmtNum(bond)} onChange={(e) => setBond(rawNum(e.target.value))} />
+          <p className="notice">{t.make.bondWhy}</p>
+        </>)}
+
+        {step === 2 && (<>
+          <ul className="plain make-sum">{t.make.sum.map((x) => <li key={x}>{say(x)}</li>)}</ul>
       {dojang && (
         <div className="verify-opt">
           <label className="verify-toggle">
@@ -263,29 +292,19 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
         </div>
       )}
 
-      <div className="row">
-        <div className="grow">
-          <label>{t.create.contributionLabel}</label>
-          <input inputMode="numeric" value={fmtNum(amount)} onChange={(e) => setAmount(rawNum(e.target.value))} />
-        </div>
-        <div className="grow">
-          <label>{t.create.bondLabel}</label>
-          <input inputMode="numeric" value={fmtNum(bond)} onChange={(e) => setBond(rawNum(e.target.value))} />
-        </div>
-        <div className="grow">
-          <label>{t.create.roundLengthLabel}</label>
-          <input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(rawNum(e.target.value))} />
-        </div>
-      </div>
+        </>)}
 
-      <div className="row" style={{ marginTop: 16 }}>
-        <button onClick={submit} disabled={isPending || mining || invite.busy || factoryLoading || decimals === undefined}>
-          {isPending || invite.busy ? t.create.confirmWallet : mining ? t.create.creating : byLink ? t.create.openInviteBtn : t.create.createBtn}
-        </button>
-        {isSuccess && <span className="pill ok"><IconCheck size={12} /> {t.create.created}</span>}
-        <TxLink hash={hash} />
+        <div className="row make-act">
+          {step > 0 && <button type="button" className="ghost" onClick={() => go(step - 1)} disabled={busy}>{t.make.back}</button>}
+          {step < 2 ? <button disabled={!ready}>{t.make.next}</button> : (
+            <button disabled={busy || factoryLoading || decimals === undefined}>
+              {isPending || invite.busy ? t.create.confirmWallet : mining ? t.create.creating : byLink ? t.create.openInviteBtn : t.create.createBtn}
+            </button>
+          )}
+          <TxLink hash={hash} />
+        </div>
+        {(error ?? invite.error) && <p className="notice bad" role="alert">{error ?? invite.error}</p>}
       </div>
-      {(error ?? invite.error) && <p className="notice bad" role="alert">{error ?? invite.error}</p>}
-    </div>
+    </form>
   );
 }

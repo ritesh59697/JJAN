@@ -10,6 +10,9 @@ import { NAME_MAX, openName, parseInvite, sealName, signAsk, walletCode, type As
 import { useToken } from "@/lib/token";
 import { useTx } from "@/lib/useTx";
 import { useTranslation } from "@/lib/i18n";
+import { savePeople } from "@/lib/circles";
+import Link from "next/link";
+import { IconArrowLeft } from "../icons";
 import { TopBar } from "../TopBar";
 import { Footer } from "../Footer";
 import { ConnectCard } from "../ConnectCard";
@@ -97,6 +100,16 @@ function InviteView({ link, onNewLink }: { link: InviteLink; onNewLink: (l: Invi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askKey, link.key]);
 
+  // The dashboard has no link to read names from, so it uses what this page learned.
+  const people = { ...(invite ? { [invite.organizer.toLowerCase()]: t.invite.organizer } : {}), ...names };
+  const known = JSON.stringify(people);
+  useEffect(() => {
+    if (!locked) return;
+    savePeople(invite!.circle, JSON.parse(known));
+    const slot = `jjan_circle_name_${invite!.circle.toLowerCase()}`;
+    if (link.name && !localStorage.getItem(slot)) localStorage.setItem(slot, link.name);
+  }, [locked, invite, known, link.name]);
+
   const { fmt, symbol } = useToken(invite?.token);
   const refresh = () => {
     refetch();
@@ -146,9 +159,10 @@ function InviteView({ link, onNewLink }: { link: InviteLink; onNewLink: (l: Invi
             {switching ? t.dashboard.switching : t.dashboard.switchNetwork}
           </button>
         </div>
-      ) : locked ? (
-        <CircleDetail circle={invite.circle} name={link.name} names={{ [invite.organizer.toLowerCase()]: t.invite.organizer, ...names }} outsiderNote={asked ? t.invite.notPicked : t.invite.full} />
-      ) : (
+      ) : locked ? (<>
+        <Link className="btn ghost small back" href="/dashboard"><IconArrowLeft /> {t.home.back}</Link>
+        <CircleDetail circle={invite.circle} name={link.name} names={people} outsiderNote={asked ? t.invite.notPicked : t.invite.full} />
+      </>) : (
         <div className="card">
           {isOrganizer ? (
             <InviteOrganizer link={link} invite={invite} asks={asks} names={names} onChange={refresh} onNewLink={onNewLink} />

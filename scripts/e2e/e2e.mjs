@@ -60,7 +60,7 @@ async function oldCircles() {
     execSync(`cast send --unlocked --from ${a} --rpc-url ${RPC} ${f} ${sig} ${process.env.OLD_MKRW} 100000000000000000000000 60 50000000000000000000000 "[${a},${b}]" ${k === 0 ? "false" : ""}`);
     const p = await person("old" + k, a);
     await p.goto(APP + "/dashboard"); await connect(p);
-    await p.locator(".circle-item", { hasText: "You're in" }).first().click();
+    await p.locator(".todo a.btn", { hasText: "See the order and join" }).click(); await p.waitForURL(/#circle=0x/);
     await p.getByText("made with an older version").waitFor();
     await money(p); await btn(p, /Step 1 of 2/).click(); await btn(p, /Join with/).click();
     await p.getByText("1 of 2 joined").waitFor();
@@ -75,10 +75,13 @@ if (PART !== "old") try {
   // organizer makes the invite
   const o = await person("org", org);
   await o.goto(APP + "/dashboard"); await connect(o);
+  await o.getByText("Your table is empty").waitFor(); await o.locator(".todo a", { hasText: "Start a circle" }).click();
   await o.getByPlaceholder(/Friday/).fill("Friday lunch club");
-  await o.locator("#seats").fill("3");
-  await o.getByRole("textbox").last().fill("0.2");
-  await shot(o, "01-create");
+  await btn(o, /One seat fewer/).click(); await btn(o, /One seat more/).click();
+  if ((await o.locator(".make .seat").count()) !== 3) throw new Error("the table does not show 3 seats");
+  await btn(o, /^Next$/).click(); await btn(o, /^Other$/).click(); await o.locator("#mins").fill("0.2");
+  await shot(o, "01-create"); await btn(o, /^Next$/).click();
+  await o.getByText("3 people, each pays 100,000 mKRW per round").waitFor();
   await btn(o, /Make the invite link/).click();
   await o.waitForURL(/\/join#/); await o.getByText("Send the link").waitFor();
   const url = o.url(); step("organizer made an invite");
@@ -132,19 +135,44 @@ if (PART !== "old") try {
   await others; await shot(m, "07-joined");
   await btn(j, /^Start circle$/).click(); step("everyone joined, Jun started it");
 
+  // Minji leaves the invite page: her home screen has the circle's name, her friends' names and one thing to do.
+  await m.getByText("Round 1 of 3").waitFor(); await m.goto(APP + "/dashboard");
+  await m.locator(".todo h1", { hasText: "Pay 100,000 for this round" }).waitFor(); await m.locator(".todo", { hasText: "Friday lunch club" }).waitFor();
+  await shot(m, "08-home"); await m.locator(".todo a.btn").click(); await m.waitForURL(/#circle=0x/);
+  await m.reload(); await m.locator(".seat-name", { hasText: "Jun" }).waitFor(); await m.locator(".seat-name", { hasText: "Organizer" }).waitFor();
+  await m.goBack(); await m.locator(".todo h1").waitFor(); await m.goForward(); await btn(m, /^Pay /).waitFor();
+  step("home says what to pay, the circle link survives reload, back and forward, nicknames are there");
+  const lost = await m.context().newPage(); lost.setDefaultTimeout(12000); await lost.goto(APP + "/dashboard#circle=" + org); await lost.getByText("This circle was not found").waitFor(); await lost.close();
+  step("a link to an address that is not our circle is refused");
+
   for (let r = 1; r <= 3; r++) {
     await Promise.all([o, m, j].map(async (p) => {
       await p.getByText(`Round ${r} of 3`).waitFor();
-      if (r === 2 && p === j) return; // Jun misses round 2
-      await btn(p, /^Pay /).click(); await btn(p, /^Paid this round/).waitFor();
+      if (r === 2 && (p === j || p === m)) return; // Jun misses round 2, Minji already paid it
+      await btn(p, /^Pay /).click(); await p.locator(".did", { hasText: "Paid this round" }).waitFor();
     }));
     if (r === 1) await shot(m, "08-paid");
     await rpc("evm_increaseTime", [30]); await rpc("evm_mine");
-    const c = btn(o, /Close the round and pay out/); await c.click({ timeout: 40000 });
+    const c = btn(o, /Close the round and pay out/); await c.waitFor({ timeout: 40000 });
+    if (r === 2) {
+      await j.getByText("You have not paid yet").waitFor(); await btn(j, /Close without paying/).click(); await j.getByText(/You have not paid this round. If you close it now, 50,000 mKRW is taken/).waitFor(); await shot(j, "08-late"); await btn(j, /Go back/).click();
+      const n = await o.evaluate(() => window.__sent.length);
+      await c.click(); await o.getByText(/Not paid yet: Jun. If you close now/).waitFor(); await shot(o, "08-warning");
+      if ((await o.evaluate(() => window.__sent.length)) !== n) throw new Error("closed without asking first");
+      await btn(o, /Wait for them/).click(); await c.click(); await btn(o, /Close anyway/).click();
+      step("closing while Jun has not paid asks first, and names Jun");
+    } else await c.click();
+    await m.locator(".paid-out", { hasText: ["The last pot was yours. It went to your wallet. Next is Organizer.", "The last pot went to Organizer. Next is Jun.", "The last pot went to Jun."][r - 1] }).waitFor();
+    if (r === 1) {
+      await shot(m, "08-payout"); await m.reload(); await m.locator(".paid-out", { hasText: "The last pot was yours." }).waitFor();
+      await btn(m, /^Pay /).click(); await m.locator(".did", { hasText: "Paid this round" }).waitFor(); await m.locator("a.back").click();
+      await m.locator(".cc-calm, .todo h1", { hasText: "Nothing to do" }).first().waitFor({ timeout: BUSY ? 30000 : 4000 }); await m.goBack(); step("the payout message survives a reload, and home knows at once that Minji paid");
+    }
     step(`round ${r} closed`);
   }
   for (const p of [o, m]) { await btn(p, /Withdraw bond/).click(); await p.getByText("Bond claimed").waitFor(); }
   await shot(j, "09-finished"); step("bonds withdrawn");
+  await m.goto(APP + "/dashboard"); await m.locator(".fold summary", { hasText: "Finished" }).click(); await m.locator(".cc", { hasText: "Friday lunch club" }).waitFor(); step("the finished circle moved to its own section");
   console.log("CIRCLE_URL " + url);
 } catch (e) {
   console.log("FAIL " + e.message.slice(0, 900));
