@@ -23,9 +23,9 @@ flowchart LR
 | Contract | Responsibility |
 | --- | --- |
 | **`CircleFactory`** | Deploys each circle as an EIP-1167 clone of the `Circle` implementation and authorizes it to write reputation. Indexes all circles. Also holds invites: the terms, who asked for a seat, and the locked order. |
-| **`Circle`** | The per-club escrow and rotation state machine. Holds the stablecoin and enforces every rule: joins, leaving before the start, contributions, slashing, payouts, bond withdrawal. |
+| **`Circle`** | The escrow and rotation state machine of one club. Holds the stablecoin and enforces every rule: joins, leaving before the start, contributions, slashing, payouts, bond withdrawal. |
 | **`ReputationRegistry`** | A single global contract holding a per-wallet reliability score. Only factory-authorized circles may write deltas; nobody can forge a score. |
-| **`MockKRW`** | A testnet-only KRW stablecoin with an open faucet, used for contributions and bonds. It accepts signed approvals (EIP-2612), which is what makes joining one transaction. A real bridged/canonical stablecoin replaces it on mainnet. |
+| **`MockKRW`** | A KRW stablecoin for the testnet only, with an open faucet, used for contributions and bonds. It accepts signed approvals (EIP-2612), which is what makes joining one transaction. A real bridged/canonical stablecoin replaces it on mainnet. |
 
 ## Invite links
 

@@ -4,7 +4,7 @@
 
 Korea's _kye_ (곗돈) — informal rotating savings clubs among friends and family — moves billions of won a year on nothing but social trust. However, organizers frequently run off with the pooled funds. 
 
-**Jjan removes the trust.** A non-custodial smart contract escrows every member's contribution and pays the rotating recipient automatically each round. There is no admin key, owner role, or code path that can divert the pot, so an organizer cannot run off with it. What a contract cannot do is make a friend keep paying: see [limitations](docs/roadmap.md).
+**Jjan removes the trust.** A smart contract that nobody controls escrows every member's contribution and pays the rotating recipient automatically each round. There is no admin key, owner role, or code path that can divert the pot, so an organizer cannot run off with it. What a contract cannot do is make a friend keep paying: see [limitations](docs/roadmap.md).
 
 Built on **GIWA** (Upbit/Dunamu's OP Stack L2) because a club of many small, recurring payments is only viable on a fast, near-free chain.
 
@@ -43,8 +43,8 @@ Versions 1 and 1.1 still work and their circles still open in the app. Payment s
 - **Reentrancy Prevention:** Every fund-moving function uses `nonReentrant` modifiers and follows the checks-effects-interactions pattern with pull-payments for bond withdrawals.
 - **Safe Exit:** Until the circle starts, any member can call `leave` and get the full bond back in the same transaction. Nobody has to approve it.
 - **Invite Links:** A link only lets a wallet ask for a seat. The organizer gives the seats, and the circle is created with its order already fixed, before anyone pays.
-- **No-Show Slashing:** A member who fails to contribute is slashed up to their contribution amount from their bond, so rounds keep moving. If the bond is smaller than the payment, that pot is smaller too.
-- **Verified Members Only (GIWA Dojang):** An organizer can require every member to be a GIWA Dojang Verified Address. On mainnet the issuer is Upbit Korea's identity check; on testnet it's the GIWA Playground's test issuer, which anyone can use. It is checked when a friend asks for a seat and when the circle is created, and the verifier is fixed by the factory, so it can block a circle from being created but has no say over where funds go.
+- **Missed Payments:** A member who fails to contribute is slashed up to their contribution amount from their bond, so rounds keep moving. If the bond is smaller than the payment, that pot is smaller too.
+- **Verified Members Only (GIWA Dojang):** An organizer can require every member to be a GIWA Dojang Verified Address. On mainnet the issuer is Upbit Korea's identity check. On testnet it's the GIWA Playground's test issuer, which anyone can use. It is checked when a friend asks for a seat and when the circle is created, and the verifier is fixed by the factory, so it can block a circle from being created but has no say over where funds go.
 - **Input Hardening:** Initialize checks reject duplicate member addresses, zero addresses, and configurations with fewer than 2 participants.
 
 ---

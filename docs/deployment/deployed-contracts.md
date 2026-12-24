@@ -55,7 +55,7 @@ Four circles you can inspect on the explorer. We ran all of them with our own te
 wallets. They show how the contracts behave and are not user activity. The app labels
 them "Team demo".
 
-### Three-member circle (v1.2)
+### Circle with three members (v1.2)
 
 [`0x5BAF83a176FBadD960b5BeFdc1bD9a640c1fc143`](https://sepolia-explorer.giwa.io/address/0x5BAF83a176FBadD960b5BeFdc1bD9a640c1fc143)
 

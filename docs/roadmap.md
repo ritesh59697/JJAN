@@ -55,7 +55,7 @@ the [custody guarantee](technical/security-model.md).
 | Leaving is only possible before the start. After that the bond protects the other members. | A started circle cannot stall: anyone can close a round once its time is up, even if members missed it. |
 | Circles made before version 1.2 have no exit before the start | New circles have it. The app shows a note on the older ones. |
 | Onboarding via injected wallet | Swap the connector for social login — the app is connector-agnostic |
-| The bond need not cover a full contribution. Slashing is capped at `min(bond, contribution)`, so a member who takes their payout and then stops paying forfeits their bond but can still leave later rounds short. The circle stays solvent and correct; it just does not make the others whole. | Size the bond at or above one contribution, or hold a multi-round bond. Reinforced by the missed-round insurance pool (see roadmap: Next) and by the public payment score. |
+| The bond need not cover a full contribution. Slashing is capped at `min(bond, contribution)`, so a member who takes their payout and then stops paying forfeits their bond but can still leave later rounds short. The circle stays solvent and correct. It just does not make the others whole. | Size the bond at or above one contribution, or hold a bond for several rounds. Reinforced by the insurance pool for missed rounds (see roadmap: Next) and by the public payment score. |
 
 ## Get involved
 
