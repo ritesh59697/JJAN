@@ -73,15 +73,10 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
   return (
     <div className="circle-item" onClick={onOpen}>
       <div className="ci-main">
-        <div className="ci-top">
-          {localName ? (
-            <>
-              <span style={{ fontWeight: 500, marginRight: "8px" }}>{localName}</span>
-              <span className="mono" style={{ fontSize: "12px", color: "var(--muted)", marginRight: "8px" }}>({short(circle)})</span>
-            </>
-          ) : (
-            <span className="mono" style={{ fontSize: "14px", marginRight: "8px" }}>{short(circle)}</span>
-          )}
+        <div className="ci-name">
+          {localName ? (<>{localName} <span className="mono">{short(circle)}</span></>) : <span className="mono">{short(circle)}</span>}
+        </div>
+        <div className="ci-tags">
           {verifiedOnly && <span className="tagchip verified"><IconCheck size={12} /> {t.row.verifiedChip}</span>}
           {isTeamCircle(members) && <span className="tagchip">{t.row.teamDemo}</span>}
           {isMine && <span className="tagchip">{t.row.youreIn}</span>}
@@ -108,27 +103,8 @@ export function CircleRow({ circle, onOpen, onHide }: { circle: Address; onOpen:
               e.stopPropagation();
               onHide();
             }}
-            style={{
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              padding: "6px",
-              color: "var(--muted)",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: "50%",
-              marginRight: "4px",
-              transition: "background 0.2s, color 0.2s"
-            }}
-            onMouseOver={(e) => {
-              e.currentTarget.style.background = "var(--border)";
-              e.currentTarget.style.color = "var(--text)";
-            }}
-            onMouseOut={(e) => {
-              e.currentTarget.style.background = "transparent";
-              e.currentTarget.style.color = "var(--muted)";
-            }}
+            className="hide-btn"
+            aria-label={t.row.hide}
             title={t.row.hide}
           >
             <IconClose size={16} />

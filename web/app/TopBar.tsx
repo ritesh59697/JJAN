@@ -21,7 +21,8 @@ export function Mark({ size = 28 }: { size?: number }) {
 }
 
 export function TopBar() {
-  const home = usePathname() === "/";
+  const path = usePathname();
+  const home = path === "/";
   const { isConnected } = useAccount();
   const { t } = useTranslation();
   return (
@@ -38,8 +39,8 @@ export function TopBar() {
       <div className="topbar-end">
         <ThemeSwitcher />
         <LanguageSwitcher />
-        {/* A visitor on the home page has nothing to connect for yet. */}
-        {home && !isConnected ? <Link className="btn small" href="/dashboard">{t.landing.appBtn}</Link> : <Connect />}
+        {/* Nothing to connect for yet on the home and practice pages. */}
+        {(home || path === "/practice") && !isConnected ? <Link className="btn small" href="/dashboard">{t.landing.appBtn}</Link> : <Connect />}
       </div>
     </header>
   );

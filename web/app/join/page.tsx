@@ -12,7 +12,7 @@ import { useTx } from "@/lib/useTx";
 import { useTranslation } from "@/lib/i18n";
 import { TopBar } from "../TopBar";
 import { Footer } from "../Footer";
-import { Connect } from "../Connect";
+import { ConnectCard } from "../ConnectCard";
 import { CircleDetail } from "../CircleDetail";
 import { InviteOrganizer } from "../InviteOrganizer";
 import { TxLink } from "../TxLink";
@@ -35,10 +35,7 @@ export default function JoinPage() {
     <div className="container">
       <TopBar />
       {link === undefined ? null : link === null ? (
-        <div className="card">
-          <h2>{t.invite.badTitle}</h2>
-          <p className="sub">{t.invite.badDesc}</p>
-        </div>
+        <PasteLink />
       ) : (
         <InviteView
           key={`${link.factory}${link.id}`}
@@ -141,11 +138,7 @@ function InviteView({ link, onNewLink }: { link: InviteLink; onNewLink: (l: Invi
       )}
 
       {!isConnected ? (
-        <div className="card">
-          <h2>{t.invite.connectTitle}</h2>
-          <p className="sub">{t.invite.connectDesc}</p>
-          <Connect />
-        </div>
+        <ConnectCard title={t.invite.connectTitle} desc={t.invite.connectDesc} invite />
       ) : wrongChain ? (
         <div className="card">
           <h2>{t.dashboard.switchNetwork}</h2>
@@ -172,6 +165,29 @@ function InviteView({ link, onNewLink }: { link: InviteLink; onNewLink: (l: Invi
         </div>
       )}
     </>
+  );
+}
+
+/** For someone who opened the site inside a wallet app and has the invite copied. */
+function PasteLink() {
+  const { t } = useTranslation();
+  const [text, setText] = useState("");
+  const [bad, setBad] = useState(() => window.location.hash.length > 1);
+  const open = () => {
+    const hash = text.slice(text.indexOf("#") + 1).trim();
+    if (parseInvite(hash)) window.location.hash = hash;
+    else setBad(true);
+  };
+  return (
+    <div className="card">
+      <h2>{bad ? t.invite.badTitle : t.invite.pasteTitle}</h2>
+      <p className="sub">{bad ? t.invite.badDesc : t.invite.pasteDesc}</p>
+      <label htmlFor="paste">{t.invite.pasteLabel}</label>
+      <input id="paste" type="text" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="row" style={{ marginTop: 16 }}>
+        <button onClick={open} disabled={!text.trim()}>{t.invite.pasteBtn}</button>
+      </div>
+    </div>
   );
 }
 

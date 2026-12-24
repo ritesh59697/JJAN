@@ -1,23 +1,56 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { PRACTICE, YOU, close, join, pay, potOf, skip, start, type Practice as State } from "@/lib/practice";
 import { useTranslation } from "@/lib/i18n";
-import { Table } from "./Table";
+import { Table, type Flow } from "./Table";
 
 const BEAT = 650; // ms between friends paying, long enough to follow
 const num = (v: number) => v.toLocaleString("en-US");
 
-/** A whole circle in about a minute with no wallet. Labelled as practice at all times. */
-export function Practice() {
+// The home page opens on a table in use: two friends have paid, you are about to.
+const opening = () => [0, 2].reduce(pay, join(start()));
+const everyonePays = (v: State) => PRACTICE.seats.reduce((x, _, i) => pay(x, i), v);
+// Then, once: you pay, Minji gets the pot, and everyone pays again for your turn.
+const OPENING = [
+  { at: 900, next: (v: State) => pay(v, YOU), seats: [YOU] },
+  { at: 2500, next: close, seats: [0], out: true },
+  { at: 4100, next: everyonePays, seats: PRACTICE.seats.map((_, i) => i) },
+];
+
+/** A whole circle in about a minute with no wallet. Labelled as practice at all times.
+ *  On the home page `head` and `intro` stand beside the table until the visitor plays. */
+export function Practice({ head, intro }: { head?: ReactNode; intro?: (play: () => void) => ReactNode }) {
   const { t } = useTranslation();
   const p = t.practice;
-  const [s, setS] = useState<State>(start);
-  const [flow, setFlow] = useState<{ key: string; seats: number[]; out?: boolean }>();
+  const [s, setS] = useState<State>(intro ? opening : start);
+  const [playing, setPlaying] = useState(!intro);
+  const [flow, setFlow] = useState<Flow>();
   const [busy, setBusy] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!playing) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setS((v) => OPENING.reduce((x, o) => o.next(x), v));
+      else timers.current = OPENING.map((o) => setTimeout(() => {
+        setS(o.next);
+        setFlow({ key: `open${o.at}`, seats: o.seats, out: o.out });
+      }, o.at));
+    }
+    return () => timers.current.forEach(clearTimeout);
+  }, [playing]);
+  const play = () => {
+    setPlaying(true);
+    setFlow(undefined);
+    setS(start());
+  };
+  // On a phone, bring the table and the buttons onto one screen when play begins.
+  const say = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (intro && playing && say.current && say.current.getBoundingClientRect().bottom > window.innerHeight) stage.current?.scrollIntoView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing]);
 
   const names = [p.minji, t.invite.you, p.jun];
   const total = PRACTICE.seats.length;
@@ -54,7 +87,7 @@ export function Practice() {
       .replace("{left}", num(s.bonds[YOU])).replace("{in}", num(s.spent)).replace("{out}", num(s.received));
 
   const skipped = finished && s.bonds[YOU] < PRACTICE.bond;
-  const say = !s.joined
+  const words = !s.joined
     ? { h: p.joinTitle, d: p.joinDesc }
     : finished
     ? skipped ? { h: p.endSkipTitle, d: p.endSkipDesc } : { h: p.endTitle, d: p.endDesc }
@@ -69,9 +102,9 @@ export function Practice() {
     : { h: p.r3Title, d: p.r3Desc };
 
   return (
-    <div className="practice" data-round={s.round}>
-      <p className="practice-flag"><strong>{p.flag}</strong> {p.flagDesc}</p>
-      <div className="practice-body">
+    <div className={`practice ${head ? "with-head" : ""}`} data-round={s.round} data-playing={playing}>
+      {head}
+      <div className="practice-table" ref={stage}>
         <Table
           label={p.tableLabel}
           flow={flow}
@@ -82,13 +115,16 @@ export function Practice() {
             isNext: i === s.round,
             isDone: i < s.round,
           }))}
-        >
-          <span className="pot-n">{num(potOf(s))}</span>
-          <span className="pot-l">{finished ? p.potDone : p.pot.replace("{n}", String(s.round + 1)).replace("{total}", String(total))}</span>
-        </Table>
-        <div className="practice-say" aria-live="polite">
-          <h3>{fill(say.h)}</h3>
-          <p>{fill(say.d)}</p>
+          fill={potOf(s) / (PRACTICE.contribution * total)}
+          amount={num(potOf(s))}
+          caption={finished ? p.potDone : p.pot.replace("{n}", String(s.round + 1)).replace("{total}", String(total))}
+          note={<p className="practice-flag"><strong>{p.flag}</strong> {p.flagDesc}</p>}
+        />
+      </div>
+      {!playing && intro ? intro(play) : (
+        <div className="practice-say" aria-live="polite" ref={say}>
+          <h3>{fill(words.h)}</h3>
+          <p>{fill(words.d)}</p>
           <div className="practice-act">
             {!s.joined ? (
               <button onClick={() => setS(join)}>{fill(p.joinBtn)}</button>
@@ -112,7 +148,7 @@ export function Practice() {
             <div><dt>{p.sumBond}</dt><dd>{num(s.bonds[YOU])}</dd></div>
           </dl>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -6,9 +6,10 @@ import { giwaTestnet } from "@/lib/chain";
 import { useTranslation } from "@/lib/i18n";
 import { IconChevronDown } from "./icons";
 
-function short(a?: string) {
-  return a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "";
-}
+/** Sent when connecting fails, so the page can explain it next to the button. */
+export const CONNECT_FAILED = "jjan_connect_failed";
+export type ConnectProblem = "none" | "other"; // no wallet in this browser, or something else
+const report = (detail: ConnectProblem) => window.dispatchEvent(new CustomEvent(CONNECT_FAILED, { detail }));
 
 export function Connect() {
   const { t } = useTranslation();
@@ -34,9 +35,18 @@ export function Connect() {
   }, [isDropdownOpen]);
 
   if (!isConnected) {
-    const injected = connectors[0];
+    // The first is whatever the browser offers as its wallet. The rest announced themselves.
+    const open = (i: number) =>
+      connect({ connector: connectors[i] }, {
+        onError: (e) => {
+          if (e.name === "UserRejectedRequestError") return;
+          if ((e.name as string) !== "ProviderNotFoundError") return report("other");
+          if (connectors[i + 1]) open(i + 1);
+          else report("none");
+        },
+      });
     return (
-      <button onClick={() => connect({ connector: injected })} disabled={isPending}>
+      <button onClick={() => open(0)} disabled={isPending}>
         {isPending ? t.wallet.connecting : t.wallet.connect}
       </button>
     );
@@ -58,7 +68,7 @@ export function Connect() {
           aria-haspopup="true"
           aria-expanded={isDropdownOpen}
         >
-          {short(address)}
+          <span><span className="addr-head">{address?.slice(0, 6)}</span>…{address?.slice(-4)}</span>
           <IconChevronDown size={12} className={`chevron-icon ${isDropdownOpen ? "open" : ""}`} />
         </button>
       </div>

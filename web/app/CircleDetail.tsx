@@ -235,12 +235,10 @@ export function CircleDetail({
             isNext: !finished && i === currentRound,
             isDone: i < currentRound,
           }))}
-        >
-          <span className="pot-n">{fmt(contribution ? contribution * BigInt(paidCount) : contribution === undefined ? undefined : 0n)}</span>
-          <span className="pot-l">
-            {finished ? t.detail.finished : started ? t.detail.potNow : t.detail.seatsFilled.replace("{joined}", String(joinedCount)).replace("{total}", String(members.length))}
-          </span>
-        </Table>
+          fill={members.length ? paidCount / members.length : 0}
+          amount={fmt(contribution ? contribution * BigInt(paidCount) : contribution === undefined ? undefined : 0n)}
+          caption={finished ? t.detail.finished : started ? t.detail.potNow : t.detail.seatsFilled.replace("{joined}", String(joinedCount)).replace("{total}", String(members.length))}
+        />
         <div className="circle-do">
           <div className="stat three">
             <div><div className="n">{fmt(contribution)}</div><div className="l">{t.detail.mkrwRound}</div></div>

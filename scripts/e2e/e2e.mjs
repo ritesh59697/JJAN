@@ -83,6 +83,23 @@ if (PART !== "old") try {
   await o.waitForURL(/\/join#/); await o.getByText("Send the link").waitFor();
   const url = o.url(); step("organizer made an invite");
 
+  // a friend opens the link in a phone browser that has no wallet
+  const bare = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ["clipboard-read", "clipboard-write"], locale: "en-US" });
+  const w = await bare.newPage(); w.setDefaultTimeout(12000);
+  await w.goto(url); await w.getByText("Connect a wallet to ask").waitFor(); await connect(w);
+  await w.getByText("This browser has no wallet").waitFor();
+  await btn(w, /Copy link/).click(); await btn(w, /Copied/).waitFor();
+  if ((await w.evaluate(() => navigator.clipboard.readText())) !== url) throw new Error("copied link is not the invite");
+  const app = await w.locator(".no-wallet a.btn").getAttribute("href");
+  if (/#|%23|[?&]|k=/.test(app) || app.includes(new URLSearchParams(url.split("#")[1]).get("k"))) throw new Error("the wallet app link carries the invite key: " + app);
+  await shot(w, "02-no-wallet");
+  // the wallet app opens the site without the key, and the friend pastes the link
+  await w.goto(APP + new URL(app).pathname.replace(/^\/dapp\/[^/]+/, "")); await w.getByText("Paste your invite link").waitFor();
+  await w.locator("#paste").fill("https://example.com/nothing"); await btn(w, /Open the invite/).click(); await w.getByText("This invite link").first().waitFor();
+  await shot(w, "02-paste");
+  await w.locator("#paste").fill(url); await btn(w, /Open the invite/).click(); await w.getByText("Connect a wallet to ask").waitFor();
+  await bare.close(); step("no wallet: message shown, link copied, key kept out of the wallet app link, pasting works");
+
   // friends + a stranger with the leaked link
   const m = await person("minji", minji), j = await person("jun", jun), s = await person("stranger", stranger);
   await Promise.all([[m, "Minji"], [j, "Jun"], [s, "Minji"]].map(async ([p, nick]) => {

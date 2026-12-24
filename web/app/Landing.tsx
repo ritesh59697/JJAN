@@ -9,6 +9,8 @@ import { useTranslation } from "@/lib/i18n";
 import { IconArrowRight, IconArrowUpRight } from "./icons";
 import { Practice } from "./Practice";
 import { Footer } from "./Footer";
+import { Bowl } from "./Bowl";
+import { StepPic } from "./StepPic";
 
 const site = giwaTestnet.blockExplorers.default.url;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -21,29 +23,34 @@ export function Landing() {
 
   return (
     <main>
-      <section className="hero">
-        <h1>{l.h1a}<br /><span>{l.h1b}</span></h1>
-        <p className="lead">{l.lead}</p>
-        <div className="cta">
-          <a className="btn" href="#practice">{l.tryBtn} <IconArrowRight /></a>
-          <Link className="btn ghost" href="/dashboard">{l.appBtn}</Link>
-          <a className="btn ghost only-phone" href="#new">{t.news.title}</a>
-        </div>
-      </section>
-
-      <div className="stage" id="practice"><Practice /></div>
+      <div className="hero" id="practice">
+        <Practice
+          head={<h1>{l.h1a} <span>{l.h1b}</span></h1>}
+          intro={(play) => (
+            <div className="hero-intro">
+              <p className="lead">{l.lead}</p>
+              <div className="cta">
+                <button onClick={play}>{l.tryBtn} <IconArrowRight /></button>
+                <Link className="btn ghost" href="/dashboard">{l.appBtn}</Link>
+                <a className="btn ghost only-phone" href="#new">{t.news.title}</a>
+              </div>
+            </div>
+          )}
+        />
+      </div>
 
       <section id="how">
         <h2>{l.howTitle}</h2>
         <ol className="steps">
-          {l.steps.map((s) => (
-            <li key={s.h}><h3>{s.h}</h3><p>{s.d}</p></li>
+          {l.steps.map((s, i) => (
+            <li key={s.h}><StepPic step={i} /><h3>{s.h}</h3><p>{s.d}</p></li>
           ))}
         </ol>
       </section>
 
       <section className="band" id="proof">
         <div>
+          <Bowl fill={PROOF.payout / PROOF.fullPot} />
           <h2>{l.proofTitle}</h2>
           <p className="sub">{l.proofDesc.replace("{payout}", num(PROOF.payout)).replace("{full}", num(PROOF.fullPot))}</p>
           <a className="link" href={`${site}/address/${PROOF.circle}`} target="_blank" rel="noreferrer">{l.proofLink} <IconArrowUpRight /></a>
