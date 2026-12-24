@@ -8,15 +8,14 @@ description: Trustless on-chain 곗돈 (kye) — rotating savings circles no org
 smart contract. Friends contribute a fixed amount each round, and the whole pot
 rotates to one member at a time. The difference: the **contract** custodies every
 won and pays the scheduled recipient automatically. There is no admin key and no
-code path that can divert the pot, so the organizer-rug that plagues traditional
-_kye_ becomes impossible.
+code path that can divert the pot, so an organizer cannot run off with it.
 
 Built on **GIWA** — Upbit/Dunamu's Ethereum L2 — because a club of many small,
 recurring payments only feels good on a fast, near-free chain.
 
 {% hint style="success" %}
 **Live and verified on GIWA Sepolia today.** Four contracts deployed and
-source-verified; a solvency invariant proven across 128,000 randomized calls. See
+source-verified, and a solvency invariant that held across 128,000 randomized calls. See
 [Deployed contracts](deployment/deployed-contracts.md).
 {% endhint %}
 
@@ -30,9 +29,16 @@ source-verified; a solvency invariant proven across 128,000 randomized calls. Se
 | | Traditional _kye_ | Jjan |
 | --- | --- | --- |
 | Who holds the pot | The organizer | The contract |
-| Rug risk | One decision away | No drain path exists |
+| Organizer runs off | One decision away | No drain path exists |
 | Record | A group chat | Every round on-chain |
 | Reputation | Lives in memory | Follows your wallet |
+
+## Try it
+
+* [Practice circle](https://jjan-gamma.vercel.app/practice): play a full circle in
+  about a minute. No wallet, nothing is sent or saved.
+* [Open the app](https://jjan-gamma.vercel.app/): make a circle on the test network with
+  pretend won.
 
 ## Where to go next
 

@@ -8,12 +8,13 @@ of it.
 
 ```mermaid
 flowchart LR
-    U([Organizer]) -->|createCircle| F[CircleFactory]
+    U([Organizer]) -->|openInvite · lockOrder| F[CircleFactory]
+    U2 -->|askSeat| F
     F -->|clones + initializes| C[Circle #40;clone#41;]
     F -->|authorizes writer| R[ReputationRegistry]
     C -->|record score deltas| R
     M[MockKRW #40;ERC-20#41;] <-->|escrow / payout| C
-    U2([Members]) -->|join · contribute| C
+    U2([Members]) -->|join · leave · contribute| C
     C -->|payout each round| U2
 ```
 
@@ -21,10 +22,24 @@ flowchart LR
 
 | Contract | Responsibility |
 | --- | --- |
-| **`CircleFactory`** | Deploys each circle as an EIP-1167 clone of the `Circle` implementation and authorizes it to write reputation. Indexes all circles. |
-| **`Circle`** | The per-club escrow and rotation state machine. Holds the stablecoin and enforces every rule: joins, contributions, slashing, payouts, bond withdrawal. |
+| **`CircleFactory`** | Deploys each circle as an EIP-1167 clone of the `Circle` implementation and authorizes it to write reputation. Indexes all circles. Also holds invites: the terms, who asked for a seat, and the locked order. |
+| **`Circle`** | The per-club escrow and rotation state machine. Holds the stablecoin and enforces every rule: joins, leaving before the start, contributions, slashing, payouts, bond withdrawal. |
 | **`ReputationRegistry`** | A single global contract holding a per-wallet reliability score. Only factory-authorized circles may write deltas; nobody can forge a score. |
-| **`MockKRW`** | A testnet-only KRW stablecoin with an open faucet, used for contributions and bonds. A real bridged/canonical stablecoin replaces it on mainnet. |
+| **`MockKRW`** | A testnet-only KRW stablecoin with an open faucet, used for contributions and bonds. It accepts signed approvals (EIP-2612), which is what makes joining one transaction. A real bridged/canonical stablecoin replaces it on mainnet. |
+
+## Invite links
+
+An invite holds no money, and no circle exists until the order is locked.
+
+1. `openInvite` stores the terms and the public half of a throwaway key. The private half
+   travels in the link after the `#`, so browsers do not send it to the web server.
+2. `askSeat` needs a signature from that key over the asking wallet's own address. Copying
+   someone else's request from the network is useless.
+3. `lockOrder` can only be called by the organizer, and only with wallets that asked (or
+   the organizer). It creates the circle with its order fixed.
+
+`replaceLink` turns off a leaked link. Nicknames are stored encrypted with a secret that
+is only in the link. `createCircle`, where the organizer lists every wallet, still works.
 
 ## Why clones
 

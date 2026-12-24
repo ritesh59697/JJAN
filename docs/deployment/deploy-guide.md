@@ -22,7 +22,7 @@ cp .env.example .env
 
 ```bash
 forge build
-forge test          # expect 17/17 passing
+forge test          # expect 46 passing
 ```
 
 ## 3. Deploy & verify
@@ -51,13 +51,24 @@ NEXT_PUBLIC_REPUTATION=0x...
 NEXT_PUBLIC_MKRW=0x...
 ```
 
+`.env.example` lists the optional settings, such as older factories to keep showing.
+
 Then run the app:
 
 ```bash
 cd web && npm install && npm run dev   # http://localhost:3005
 ```
 
-## 5. (Optional) seed a demo circle
+## 5. (Optional) close due rounds with a script
+
+Anyone may close a round once its time is up, so a small script can do it. Without
+`--yes` it only prints what it would do. Its settings are at the top of the file.
+
+```bash
+node scripts/keeper.mjs --once
+```
+
+## 6. (Optional) seed a demo circle
 
 Create a live circle with short rounds for a demo, from an already-deployed factory:
 

@@ -8,15 +8,23 @@ and the primitive underneath extends well beyond savings circles.
 {% tabs %}
 {% tab title="Now" %}
 Trustless rotating savings, **live and verified** on GIWA testnet. Contracts,
-frontend, and deployment complete; 17/17 tests green including the solvency invariant. Verified-members-only circles via GIWA Dojang (v1.1).
+frontend and deployment are complete, and all 46 tests pass, including the solvency invariant.
+
+New in version 1.2 (2026-12-24):
+
+* **Invite link.** Friends ask for a seat from one link, and the order is locked before anyone pays.
+* **One signature to join.** One free signature and one transaction, instead of two transactions.
+* **Safe exit.** Anyone can leave before the start with the full bond.
+* **Practice circle.** A full circle in about a minute with no wallet.
+* **A script that closes due rounds.** It is in the repository (`scripts/keeper.mjs`) and is not running as a service yet. Until then any member can press the button.
+
+Version 1.1 added circles for verified members only, using GIWA Dojang.
 {% endtab %}
 
 {% tab title="Next" %}
-* **Account Abstraction & Batched Transactions**: Combine `Approve` and `Join` actions into a single transaction signature.
 * **Session Keys / Autopay**: Allow users to authorize Jjan to pull round contributions automatically in the background without popups.
-* **Relayer Automation**: Automatically call `closeRound()` via decentralized keepers (e.g. Gelato/Chainlink) as soon as the timer hits `0:00`.
+* **Rounds that close themselves**: Run the closing script as a service, so nobody has to press the button when time is up.
 * **Social Login Onboarding**: Switch the wagmi connector to Privy/Dynamic for google/kakao social login signup.
-* **Timelocked Exit**: Implement `emergencyWithdraw()` for stalled circles.
 * **Missed-round insurance pool**: Create a decentralized backup pool to cover default cases.
 * **A real KRW stablecoin**: Swap for a bridged/canonical KRW stablecoin instead of `MockKRW`.
 {% endtab %}
@@ -44,9 +52,10 @@ the [custody guarantee](technical/security-model.md).
 | --- | --- |
 | Uses `MockKRW`, not a real stablecoin | Swap for a bridged/canonical KRW stable on mainnet |
 | Payout order is fixed, not randomized | Add VRF ordering (see roadmap: Then) |
-| A stalled circle has no early exit | Add timelocked `emergencyWithdraw()` (see roadmap: Next) |
+| Leaving is only possible before the start. After that the bond protects the other members. | A started circle cannot stall: anyone can close a round once its time is up, even if members missed it. |
+| Circles made before version 1.2 have no exit before the start | New circles have it. The app shows a note on the older ones. |
 | Onboarding via injected wallet | Swap the connector for social login — the app is connector-agnostic |
-| The bond need not cover a full contribution. Slashing is capped at `min(bond, contribution)`, so a member who takes their payout and then stops paying forfeits their bond but can still leave later rounds short. The circle stays solvent and correct; it just does not make the others whole. | Size the bond at or above one contribution, or hold a multi-round bond. Reinforced by the missed-round insurance pool (see roadmap: Next) and by the portable reputation score, which makes defection costly across circles. |
+| The bond need not cover a full contribution. Slashing is capped at `min(bond, contribution)`, so a member who takes their payout and then stops paying forfeits their bond but can still leave later rounds short. The circle stays solvent and correct; it just does not make the others whole. | Size the bond at or above one contribution, or hold a multi-round bond. Reinforced by the missed-round insurance pool (see roadmap: Next) and by the public payment score. |
 
 ## Get involved
 

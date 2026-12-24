@@ -3,28 +3,67 @@
 All contracts are **live and source-verified** on GIWA Sepolia (chain `91342`).
 Click any address to read the verified source on the explorer.
 
-## Addresses (v1.1, current)
+## Addresses (v1.2, current)
+
+Deployed 2026-12-24. The live app creates new circles here.
+
+| Contract | Address |
+| --- | --- |
+| **CircleFactory** | [`0x316c540843E9631C1D54E4B00487B158cF7CaDde`](https://sepolia-explorer.giwa.io/address/0x316c540843E9631C1D54E4B00487B158cF7CaDde) |
+| **ReputationRegistry** | [`0x847692d660DDeB5eF840DC6C54DF1438c23fb017`](https://sepolia-explorer.giwa.io/address/0x847692d660DDeB5eF840DC6C54DF1438c23fb017) |
+| **MockKRW (mKRW)** | [`0xAB31E406f17E5748A178fFB39756A8fCC0b0193b`](https://sepolia-explorer.giwa.io/address/0xAB31E406f17E5748A178fFB39756A8fCC0b0193b) |
+| **Circle (implementation)** | [`0xC7ccCE212727d1F6e09Ac9EB4394e30a6c76d101`](https://sepolia-explorer.giwa.io/address/0xC7ccCE212727d1F6e09Ac9EB4394e30a6c76d101) |
+
+Deployer: `0xA273683BE2B645a174164C01c71f2d035c39E7EC`
+
+The factory reads Verified Addresses from GIWA Dojang's `DojangScroll`
+[`0xd5077b67dcb56caC8b270C7788FC3E6ee03F17B9`](https://sepolia-explorer.giwa.io/address/0xd5077b67dcb56caC8b270C7788FC3E6ee03F17B9).
+
+{% hint style="info" %}
+**Payment scores start fresh in version 1.2.** It has its own registry, so every wallet
+begins at zero there. Scores from versions 1 and 1.1 are not copied. They stay on the
+older registries below, where anyone can read them. The test won is a new token too, so
+balances start at zero and can be refilled for free.
+{% endhint %}
+
+## Earlier versions, still working
+
+These contracts stay live and verified, and circles made with them still open in the app.
+
+### v1.1 (2026-11-21)
+
+Added circles for verified members only.
 
 | Contract | Address |
 | --- | --- |
 | **CircleFactory** | [`0xdA23dDaf30d5945B3C4850EAF800d65F44048b80`](https://sepolia-explorer.giwa.io/address/0xdA23dDaf30d5945B3C4850EAF800d65F44048b80) |
 | **ReputationRegistry** | [`0x06E2a99C9A18f7a1f19Cb8312533b8feCb7Ab93a`](https://sepolia-explorer.giwa.io/address/0x06E2a99C9A18f7a1f19Cb8312533b8feCb7Ab93a) |
-| **MockKRW (mKRW)** | [`0x6F82D1b448C3e742e2Da3455611c268C6D72f53B`](https://sepolia-explorer.giwa.io/address/0x6F82D1b448C3e742e2Da3455611c268C6D72f53B) |
+| **MockKRW (mKRW)**, shared with v1 | [`0x6F82D1b448C3e742e2Da3455611c268C6D72f53B`](https://sepolia-explorer.giwa.io/address/0x6F82D1b448C3e742e2Da3455611c268C6D72f53B) |
 | **Circle (implementation)** | [`0x35a93A81E5e6f22c208f315E33B4a51859b74c5C`](https://sepolia-explorer.giwa.io/address/0x35a93A81E5e6f22c208f315E33B4a51859b74c5C) |
 
-Deployer: `0xA273683BE2B645a174164C01c71f2d035c39E7EC`
+### v1 (2026-07-24)
 
-The v1 deployment (2026-07-24) is still live and verified. It holds the demo circles
-below: CircleFactory [`0x7f01efFDbEe10d31f300E2b3Fed000C061940551`](https://sepolia-explorer.giwa.io/address/0x7f01efFDbEe10d31f300E2b3Fed000C061940551),
-ReputationRegistry [`0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204`](https://sepolia-explorer.giwa.io/address/0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204),
-Circle implementation [`0xf2b12af647ecf2341960e901e4ee8ba55639377b`](https://sepolia-explorer.giwa.io/address/0xf2b12af647ecf2341960e901e4ee8ba55639377b).
-v1.1 (2026-11-21) adds verified-members-only circles via GIWA Dojang and reuses the
-same mKRW. Its factory reads Verified Addresses from Dojang's `DojangScroll`
-[`0xd5077b67dcb56caC8b270C7788FC3E6ee03F17B9`](https://sepolia-explorer.giwa.io/address/0xd5077b67dcb56caC8b270C7788FC3E6ee03F17B9).
+| Contract | Address |
+| --- | --- |
+| **CircleFactory** | [`0x7f01efFDbEe10d31f300E2b3Fed000C061940551`](https://sepolia-explorer.giwa.io/address/0x7f01efFDbEe10d31f300E2b3Fed000C061940551) |
+| **ReputationRegistry** | [`0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204`](https://sepolia-explorer.giwa.io/address/0x0cd53f090471d4aD3f14bEFaC1F60D7F3F076204) |
+| **Circle (implementation)** | [`0xf2b12af647ecf2341960e901e4ee8ba55639377b`](https://sepolia-explorer.giwa.io/address/0xf2b12af647ecf2341960e901e4ee8ba55639377b) |
 
 ## Live demo circles
 
-Three circles you can inspect directly on the explorer — one active v1.1 Dojang-verified circle and two completed v1 circles.
+Four circles you can inspect on the explorer. We ran all of them with our own test
+wallets. They show how the contracts behave and are not user activity. The app labels
+them "Team demo".
+
+### Three-member circle (v1.2)
+
+[`0x5BAF83a176FBadD960b5BeFdc1bD9a640c1fc143`](https://sepolia-explorer.giwa.io/address/0x5BAF83a176FBadD960b5BeFdc1bD9a640c1fc143)
+
+| | |
+| --- | --- |
+| Terms | 100,000 mKRW per round · 50,000 mKRW bond · 60s rounds · 3 rounds |
+| Status | Finished and fully settled: three payouts of 300,000 mKRW, three bonds withdrawn, token balance `0` |
+| Safe exit | Before the start one member left, got the full bond back, and joined again |
 
 ### Verified three-member circle (v1.1, GIWA Dojang)
 
@@ -66,11 +105,11 @@ Anyone can query the live contracts, for example with [Foundry's](https://getfou
 
 ```bash
 # how many circles exist
-cast call 0xdA23dDaf30d5945B3C4850EAF800d65F44048b80 \
+cast call 0x316c540843E9631C1D54E4B00487B158cF7CaDde \
   "circleCount()(uint256)" --rpc-url https://sepolia-rpc.giwa.io/
 
 # the stablecoin symbol
-cast call 0x6F82D1b448C3e742e2Da3455611c268C6D72f53B \
+cast call 0xAB31E406f17E5748A178fFB39756A8fCC0b0193b \
   "symbol()(string)" --rpc-url https://sepolia-rpc.giwa.io/
 ```
 
@@ -80,7 +119,7 @@ cast call 0x6F82D1b448C3e742e2Da3455611c268C6D72f53B \
 
 ```bash
 # mint yourself 1,000,000 mKRW (18 decimals)
-cast send 0x6F82D1b448C3e742e2Da3455611c268C6D72f53B \
+cast send 0xAB31E406f17E5748A178fFB39756A8fCC0b0193b \
   "faucet(uint256)" 1000000000000000000000000 \
   --rpc-url https://sepolia-rpc.giwa.io/ --private-key <YOUR_TESTNET_KEY>
 ```

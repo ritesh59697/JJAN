@@ -8,37 +8,46 @@ off with the money.
 
 {% stepper %}
 {% step %}
-### Create
+### Send one link
 
-An organizer sets the members, the contribution amount per round, the bond, and the
-payout order. One transaction spins up a new circle.
+The organizer sets the amount per round, the bond, the round length and the number of
+seats, then shares one invite link. Friends open it and ask for a seat. The link only
+lets a wallet ask. It cannot take a seat or move money.
 {% endstep %}
 
 {% step %}
-### Join
+### Lock the order
 
-Each invited member opens the circle from the dashboard, connects a browser wallet
-(MetaMask or Rabby), approves the token once, and joins by posting their bond.
-Social-login onboarding, with no seed phrase to manage, is on the
-[roadmap](../roadmap.md).
+The organizer gives out the seats and puts them in payout order. Both sides can compare a
+short wallet code first, so a stranger with a leaked link does not slip in under a
+friend's nickname. Locking the order creates the circle. From then on nobody can change
+who is paid when, and everyone sees it before paying anything.
 {% endstep %}
 
 {% step %}
-### Contribute
+### Join with a bond
 
-Every round, each member pays the fixed amount into the contract's escrow. Miss a
-round and your bond covers your share: up to one contribution is slashed from your
-bond into the pot.
+Each member joins with one free signature and one transaction, which also covers the
+payments of every round. Money for a round still only moves when that member presses pay.
+Until the circle starts, anyone can leave and get the full bond back in the same
+transaction, without asking anyone.
 {% endstep %}
 
 {% step %}
-### Rotate
+### Pay in, take turns
 
-Once the round window elapses, anyone can close the round. The contract then pays
-that round's scheduled recipient — in about a second on GIWA — and advances to the
-next round. Nobody chooses the recipient at payout time.
+Everyone pays the same amount each round. When the time is up anyone can close the round,
+and the contract pays the friend whose turn it is. Nobody chooses the recipient at that
+moment. Miss a round and up to one payment is taken from your bond into the pot.
 {% endstep %}
 {% endstepper %}
+
+An organizer who already has every wallet address can still list them by hand instead of
+sharing a link.
+
+Circles made before version 1.2 keep their old rules: joining takes an approval and then a
+second transaction, and there is no exit before the start. They still open in the app,
+with a note that says so.
 
 ## What makes it trustless
 
@@ -48,8 +57,10 @@ next round. Nobody chooses the recipient at payout time.
   created, so no one can manipulate who gets paid.
 * **Everyone sees the same truth.** Every contribution, payout, and slash is an
   on-chain event.
-* **Reliability is portable.** Paying on time (or missing) updates an on-chain
-  reputation score that follows your wallet into future circles.
+* **Paying on time is remembered.** Every paid or missed round updates a public payment
+  score for your wallet. It carries over between circles made with the same version.
+  Version 1.2 has a new registry, so scores there start fresh. Older scores stay readable
+  on the old registries.
 
 ## Verified members only
 
@@ -60,13 +71,18 @@ collects the pot early and then stops paying can't disappear behind a throwaway 
 Today's testnet build uses the GIWA Playground's test issuer, which anyone can use from
 the [GIWA Playground](https://sepolia-playground.giwa.io/).
 
-## Web2-easy, on-chain-trustless
+## What it cannot do
 
-The design goal is that a first-time user experiences Jjan like any consumer
-savings app — a link, a tap, a clear schedule — while the guarantees underneath are
-those of a public, verifiable smart contract. Today's testnet MVP gets part of the
-way there: it needs a browser wallet, and joining takes two transactions. One-step
-joining and social login are next on the [roadmap](../roadmap.md).
+A contract cannot make a friend keep paying. Someone who is paid early can stop. Their
+bond covers part of it until it runs out, and then later pots are smaller. Save with
+people you know.
+
+## Easy first, on chain underneath
+
+A first time visitor can play a [practice circle](https://jjan-gamma.vercel.app/practice)
+without a wallet. A real circle on the test network still needs a browser wallet such as
+MetaMask or Rabby, and a little test ETH for fees. Social login is on the
+[roadmap](../roadmap.md).
 
 For exactly how this is enforced in code, see the
 [Architecture](../technical/architecture.md) and

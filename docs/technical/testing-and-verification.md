@@ -9,7 +9,7 @@ invariant — and the deployed contracts are source-verified on GIWA's explorer.
 forge test -vvv
 ```
 
-**17 / 17 tests pass**, covering:
+**All 46 tests pass**, covering:
 
 * **Happy path** — a full three-round circle where everyone pays and each member
   receives the pot exactly once, with bonds returned intact and the contract
@@ -18,6 +18,14 @@ forge test -vvv
   organizer extract the pot.
 * **Slashing** — a missed contribution is slashed from the no-show's bond into the
   pot, and reputation is updated (`-1` for the no-show, `+1` for payers).
+* **Safe exit**: leaving returns the full bond, only before the start, only once and
+  only for the caller. It is tested against reentrancy and a race with `start()`, and by
+  a fuzz test (256 runs) where everyone ends up whole.
+* **Invites**: a copied, stale or garbage signature is rejected, a leaked link takes no
+  seat, and only wallets that asked can be placed in the order (two fuzz tests).
+* **One transaction join**: someone else's signature cannot spend their money, a
+  signature submitted early cannot block the join, and tokens without signed approvals
+  still work the old way.
 * **Guards** — cannot close a round early, cannot start before all members join,
   uninvited addresses cannot join, and members cannot contribute twice per round.
 * **Verified members only** — a circle can't be created with an unverified member
@@ -32,7 +40,7 @@ forge test -vvv
 invariant_Solvency:  token.balanceOf(circle) ≥ circle.obligations()
 ```
 
-A handler drives a live circle through randomized `join` / `contribute` /
+A handler drives a live circle through randomized `join` / `leave` / `contribute` /
 `closeRound` / `withdrawBond` call sequences, and the invariant is checked after
 every step.
 
