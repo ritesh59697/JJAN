@@ -16,6 +16,12 @@ contract CircleHandler is Test {
     address[3] public us;
     uint256 public duration;
 
+    // ghosts: prove the random runs really reach these paths
+    uint256 public leaves;
+    uint256 public closes;
+    // set if a leave ever succeeds after start or pays back less than the full bond
+    bool public badLeave;
+
     constructor(Circle _c, MockKRW _token, address[3] memory _us, uint256 _dur) {
         c = _c;
         token = _token;
@@ -35,7 +41,30 @@ contract CircleHandler is Test {
         vm.stopPrank();
     }
 
+    function leave(uint256 seed) external {
+        address a = _actor(seed);
+        bool wasStarted = c.started();
+        uint256 owed = c.bondOf(a);
+        uint256 before = token.balanceOf(a);
+        vm.prank(a);
+        try c.leave() {
+            if (wasStarted || token.balanceOf(a) - before != owed) badLeave = true;
+            leaves++;
+        } catch {}
+    }
+
     function start() external {
+        try c.start() {} catch {}
+    }
+
+    /// Fill every seat and start, so runs reach the paid rounds despite leave().
+    function joinAllAndStart() external {
+        for (uint256 i; i < 3; i++) {
+            vm.startPrank(us[i]);
+            token.approve(address(c), type(uint256).max);
+            try c.join() {} catch {}
+            vm.stopPrank();
+        }
         try c.start() {} catch {}
     }
 
@@ -47,7 +76,9 @@ contract CircleHandler is Test {
 
     function closeRound(uint256 warpBy) external {
         vm.warp(block.timestamp + (warpBy % (duration * 2)) + 1);
-        try c.closeRound() {} catch {}
+        try c.closeRound() {
+            closes++;
+        } catch {}
     }
 
     function withdrawBond(uint256 seed) external {
@@ -93,5 +124,31 @@ contract CircleInvariantTest is StdInvariant, Test {
     ///         breaks, some member's money became unbacked. It must never break.
     function invariant_Solvency() public view {
         assertGe(token.balanceOf(address(c)), c.obligations(), "circle is insolvent");
+    }
+
+    /// @notice The bond total always matches the members' own bonds, and before start
+    ///         the circle holds exactly what it can hand back through leave().
+    function invariant_BondsAddUp() public view {
+        uint256 sum;
+        for (uint256 i; i < 3; i++) {
+            address a = handler.us(i);
+            sum += c.bondOf(a);
+            if (!c.isMember(a)) assertEq(c.bondOf(a), 0, "bond without a seat");
+        }
+        assertEq(c.totalBonds(), sum, "bond total drifted");
+        assertFalse(handler.badLeave(), "leave after start, or short refund");
+        if (!c.started()) {
+            assertEq(token.balanceOf(address(c)), sum, "exit not fully backed");
+        }
+    }
+
+    /// Not an invariant: a fixed walk showing the handler reaches both paths.
+    function test_HandlerReachesLeaveAndClose() public {
+        handler.join(0);
+        handler.leave(0);
+        handler.joinAllAndStart();
+        handler.closeRound(handler.duration());
+        assertEq(handler.leaves(), 1);
+        assertEq(handler.closes(), 1);
     }
 }

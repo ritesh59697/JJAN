@@ -9,6 +9,36 @@ import {MockKRW} from "../src/mocks/MockKRW.sol";
 import {MockDojangScroll} from "./mocks/MockDojangScroll.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
+/// @dev A hostile token that is also a member and calls back into the circle whenever
+///      the circle pays it.
+contract ReentrantToken is MockKRW {
+    Circle target;
+    bool public tried;
+    bool public leaveOk;
+    bool public startOk;
+    bool public joinOk;
+
+    function joinCircle(Circle c, uint256 bond) external {
+        _approve(address(this), address(c), bond);
+        c.join();
+    }
+
+    function attack(Circle c) external {
+        target = c;
+        c.leave();
+    }
+
+    function _update(address from, address to, uint256 value) internal override {
+        super._update(from, to, value);
+        if (address(target) != address(0) && from == address(target)) {
+            tried = true;
+            (leaveOk,) = address(target).call(abi.encodeCall(Circle.leave, ()));
+            (startOk,) = address(target).call(abi.encodeCall(Circle.start, ()));
+            (joinOk,) = address(target).call(abi.encodeCall(Circle.join, ()));
+        }
+    }
+}
+
 contract CircleTest is Test {
     CircleFactory factory;
     ReputationRegistry registry;
@@ -205,6 +235,179 @@ contract CircleTest is Test {
         // if alice herself was a non-payer she was also slashed, but she's recipient:
         // her balance delta = pot received - (already handled, slash came from bond not balance)
         assertEq(token.balanceOf(us[0]) - recipientBefore, expected, "pot conserved");
+    }
+
+    // --- safe exit: leave before start, full bond back ---
+    function _join(Circle c, address who) internal {
+        vm.startPrank(who);
+        token.approve(address(c), type(uint256).max);
+        c.join();
+        vm.stopPrank();
+    }
+
+    function test_Leave_ReturnsFullBondWhenAFriendNeverJoins() public {
+        Circle c = _newCircle();
+        uint256 a0 = token.balanceOf(alice);
+        uint256 b0 = token.balanceOf(bob);
+        _join(c, alice);
+        _join(c, bob); // carol never shows up
+
+        vm.expectEmit(true, false, false, true, address(c));
+        emit Circle.Left(alice, BOND);
+        vm.prank(alice);
+        c.leave();
+        assertFalse(c.isMember(alice));
+        assertEq(token.balanceOf(alice), a0, "alice made whole");
+        assertEq(c.bondOf(bob), BOND, "bob untouched");
+        assertEq(c.obligations(), BOND);
+
+        vm.prank(bob);
+        c.leave();
+        assertEq(token.balanceOf(bob), b0, "bob made whole");
+        assertEq(token.balanceOf(address(c)), 0);
+        assertEq(c.obligations(), 0);
+    }
+
+    function test_Leave_OnlyAMemberAndOnlyOnce() public {
+        Circle c = _newCircle();
+        _join(c, alice);
+        vm.prank(bob); // invited, has not joined
+        vm.expectRevert("not member");
+        c.leave();
+        vm.prank(makeAddr("mallory"));
+        vm.expectRevert("not member");
+        c.leave();
+        vm.startPrank(alice);
+        c.leave();
+        vm.expectRevert("not member");
+        c.leave();
+        vm.stopPrank();
+    }
+
+    function test_Leave_ClosedOnceStartedAndAfterFinish() public {
+        Circle c = _newCircle();
+        _joinAll(c);
+        c.start();
+        vm.prank(alice);
+        vm.expectRevert("already started");
+        c.leave();
+        for (uint256 r; r < 3; r++) {
+            _contributeAll(c);
+            vm.warp(block.timestamp + DUR);
+            c.closeRound();
+        }
+        vm.prank(alice);
+        vm.expectRevert("already started");
+        c.leave();
+    }
+
+    /// Both orders of the leave/start race end in a clean state.
+    function test_Leave_RaceWithStart() public {
+        Circle c = _newCircle();
+        _joinAll(c);
+        vm.prank(carol);
+        c.leave(); // leave lands first
+        vm.expectRevert("members missing");
+        c.start();
+        _join(c, carol); // the seat is still hers
+        c.start();
+        assertTrue(c.started());
+        assertEq(c.obligations(), 3 * BOND);
+    }
+
+    function test_Leave_SeatStaysReserved() public {
+        Circle c = _newCircle();
+        _join(c, alice);
+        vm.prank(alice);
+        c.leave();
+        address mallory = makeAddr("mallory");
+        vm.prank(mallory);
+        vm.expectRevert("not invited");
+        c.join();
+        assertEq(c.payoutOrder(0), alice, "order never moves");
+    }
+
+    function test_Leave_DoesNotTouchReputation() public {
+        Circle c = _newCircle();
+        _join(c, alice);
+        vm.prank(alice);
+        c.leave();
+        assertEq(registry.scoreOf(alice), 0);
+        assertEq(registry.roundsOf(alice), 0);
+    }
+
+    function test_Leave_WorksWithZeroBond() public {
+        Circle c = Circle(factory.createCircle(IERC20(address(token)), CONTRIB, DUR, 0, _order(), false));
+        vm.startPrank(alice);
+        c.join();
+        c.leave();
+        vm.stopPrank();
+        assertFalse(c.isMember(alice));
+    }
+
+    /// A lapsed verification must never hold back a bond.
+    function test_Leave_VerifiedCircleAfterRevocation() public {
+        _verifyAll();
+        Circle c = Circle(factory.createCircle(IERC20(address(token)), CONTRIB, DUR, BOND, _order(), true));
+        uint256 before = token.balanceOf(alice);
+        _join(c, alice);
+        dojang.setVerified(alice, ATTESTER, false);
+        vm.prank(alice);
+        c.leave();
+        assertEq(token.balanceOf(alice), before);
+    }
+
+    /// A token that calls back mid-transfer can't get a second bond out or start the
+    /// circle halfway through a leave.
+    function test_Leave_ReentrancyBlocked() public {
+        ReentrantToken evil = new ReentrantToken();
+        address[] memory order = _order();
+        order[0] = address(evil);
+        Circle c = Circle(factory.createCircle(IERC20(address(evil)), CONTRIB, DUR, BOND, order, false));
+        evil.mintTo(address(evil), BOND);
+        evil.mintTo(bob, BOND);
+        vm.startPrank(bob);
+        evil.approve(address(c), BOND);
+        c.join();
+        vm.stopPrank();
+        evil.joinCircle(c, BOND);
+
+        evil.attack(c);
+        assertTrue(evil.tried(), "callback ran");
+        assertFalse(evil.leaveOk(), "second leave blocked");
+        assertFalse(evil.startOk(), "start blocked");
+        assertFalse(evil.joinOk(), "rejoin blocked");
+        assertEq(evil.balanceOf(address(evil)), BOND, "one bond only");
+        assertEq(evil.balanceOf(address(c)), BOND, "bob's bond still there");
+        assertEq(c.obligations(), BOND);
+    }
+
+    /// Any mix of joins and leaves before start leaves every wallet whole.
+    function testFuzz_Leave_EveryoneWhole(uint256 seed) public {
+        Circle c = _newCircle();
+        address[3] memory us = [alice, bob, carol];
+        uint256[3] memory start;
+        for (uint256 i; i < 3; i++) {
+            start[i] = token.balanceOf(us[i]);
+            vm.prank(us[i]);
+            token.approve(address(c), type(uint256).max);
+        }
+        for (uint256 step; step < 24; step++) {
+            uint256 k = (seed >> (step * 4)) % 3;
+            bool isIn = c.isMember(us[k]);
+            vm.prank(us[k]);
+            isIn ? c.leave() : c.join();
+            assertEq(token.balanceOf(us[k]), isIn ? start[k] : start[k] - BOND);
+            assertEq(token.balanceOf(address(c)), c.obligations());
+        }
+        for (uint256 i; i < 3; i++) {
+            if (c.isMember(us[i])) {
+                vm.prank(us[i]);
+                c.leave();
+            }
+            assertEq(token.balanceOf(us[i]), start[i], "whole");
+        }
+        assertEq(token.balanceOf(address(c)), 0);
     }
 
     // --- verified-only circles (GIWA Dojang Verified Address gate) ---

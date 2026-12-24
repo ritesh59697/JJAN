@@ -24,6 +24,10 @@ interface IDojangScroll {
 contract Circle is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
+    /// @notice Lets an app tell which features a circle has. Absent before 1.2, the
+    ///         first version with leave() and joinWithPermit().
+    string public constant version = "1.2";
+
     // --- config (set once in initialize) ---
     IERC20 public token;
     uint256 public contribution; // fixed amount per member per round
@@ -56,6 +60,7 @@ contract Circle is ReentrancyGuard {
 
     event Initialized(address indexed token, uint256 contribution, uint256 members);
     event Joined(address indexed member);
+    event Left(address indexed member, uint256 bondReturned);
     event Started(uint256 timestamp);
     event Contributed(address indexed member, uint256 indexed round);
     event Slashed(address indexed member, uint256 indexed round, uint256 amount);
@@ -93,9 +98,8 @@ contract Circle is ReentrancyGuard {
         }
 
         // Verified circles: every invitee must be verified when the circle is created.
-        // Checked here only, not again at join: if a verification lapsed between
-        // creation and join, a join check would leave the circle unable to start, with
-        // the bonds already posted stuck (there is no exit before start).
+        // Checked here only, not again at join or leave: a verification that lapses
+        // later must never stall a circle or hold back anyone's bond.
         if (_verifier != address(0)) {
             for (uint256 i; i < _payoutOrder.length; i++) {
                 require(IDojangScroll(_verifier).isVerified(_payoutOrder[i], _attesterId), "member not verified");
@@ -129,8 +133,27 @@ contract Circle is ReentrancyGuard {
         emit Joined(msg.sender);
     }
 
+    /// @notice Leave a circle that has not started and take the full bond back.
+    ///         Only the member can do this, and only for their own bond: nobody can be
+    ///         pushed out. The seat stays reserved, so the member may join again later.
+    /// @dev Closed by start(): from then on the bond protects the other members. If a
+    ///      leave lands before a start, start() reverts because a member is missing.
+    ///      Reputation is untouched, because no round had begun.
+    function leave() external nonReentrant {
+        require(!started, "already started");
+        require(isMember[msg.sender], "not member");
+
+        uint256 amt = bondOf[msg.sender];
+        isMember[msg.sender] = false;
+        bondOf[msg.sender] = 0;
+        totalBonds -= amt;
+        if (amt > 0) token.safeTransfer(msg.sender, amt);
+
+        emit Left(msg.sender, amt);
+    }
+
     /// @notice Anyone can start the circle once every invited member has joined.
-    function start() external {
+    function start() external nonReentrant {
         require(initialized && !started, "already started");
         for (uint256 i; i < payoutOrder.length; i++) {
             require(isMember[payoutOrder[i]], "members missing");
