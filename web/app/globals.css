@@ -1,6 +1,6 @@
 /* Tokens. Light is the default look, dark swaps the same names. */
 :root {
-  --ground: #f3f3f0; --panel: #ffffff; --sunken: #f7f7f5; --stage: #dfe7df;
+  --ground: #f3f3f0; --panel: #ffffff; --sunken: #f7f7f5; --ring: #b9bdb3;
   --text: #0e0f0c; --muted: #565850; --border: rgba(14, 15, 12, 0.1); --border-strong: rgba(14, 15, 12, 0.2);
   --jade: #1e6a4f; --jade-soft: #e1eee7; --warn: #8f500a; --warn-soft: #f7ecdb; --accent: #a3322a;
   --night: #0f110e; --night-text: #ecebe4; --night-muted: #a5a69c; --night-line: rgba(236, 235, 228, 0.14);
@@ -12,7 +12,7 @@
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --ground: #0f110e; --panel: #181b17; --sunken: #131512; --stage: #1a241e;
+  --ground: #0f110e; --panel: #181b17; --sunken: #131512; --ring: #4a4e47;
   --text: #ecebe4; --muted: #a5a69c; --border: rgba(236, 235, 228, 0.13); --border-strong: rgba(236, 235, 228, 0.26);
   --jade: #7fcfa9; --jade-soft: #1d3329; --warn: #f0b665; --warn-soft: #37291a; --accent: #f0988f; --night: #181b17;
   color-scheme: dark;
@@ -25,11 +25,11 @@ body { margin: 0; background: var(--ground); color: var(--text); font: 400 16px/
 a { color: inherit; }
 h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
-h1 { font-weight: 400; font-size: clamp(42px, 7.2vw, 92px); line-height: 0.98; letter-spacing: -0.05em; text-wrap: balance; }
-h1 span { color: var(--jade); }
+h1 { font-weight: 400; font-size: clamp(37px, 5.2vw, 70px); line-height: 1.02; letter-spacing: -0.05em; text-wrap: balance; }
+h1 span { display: inline-block; color: var(--jade); text-wrap: balance; }
 h2 { font-weight: 400; font-size: clamp(29px, 3.9vw, 48px); line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; }
 h3 { font-weight: 500; font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; }
-:lang(ko) h1 { font-size: clamp(35px, 6vw, 76px); line-height: 1.16; letter-spacing: -0.035em; }
+:lang(ko) h1 { font-size: clamp(32px, 4.6vw, 60px); line-height: 1.16; letter-spacing: -0.035em; }
 :lang(ko) h2 { font-size: clamp(26px, 3.4vw, 42px); line-height: 1.25; letter-spacing: -0.03em; }
 .mono { font-family: var(--mono); font-size: 0.86em; }
 :focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
@@ -71,12 +71,13 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--jade); }
 .wallet-dropdown { position: absolute; right: 0; top: calc(100% + 8px); background: var(--panel); border: 1px solid var(--border-strong); border-radius: 14px; padding: 8px; }
 
 /* --- hero --- */
-main > .hero { text-align: center; padding-top: clamp(40px, 8vw, 88px); }
+main > .hero { text-align: center; padding-top: clamp(28px, 3.4vw, 44px); }
 .lead { max-width: 31em; margin: 22px auto 0; font-size: 17px; color: var(--muted); text-wrap: pretty; }
+.only-phone { display: none; }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
 
 /* --- stage and practice circle --- */
-.stage { margin-top: clamp(36px, 5vw, 60px); padding: clamp(10px, 4vw, 52px); border-radius: 24px; background: var(--stage); }
+.stage { margin-top: clamp(28px, 2.6vw, 36px); }
 .stage.solo { margin-top: 12px; }
 .practice { max-width: 920px; margin: 0 auto; border-radius: 16px; background: var(--panel); overflow: hidden; }
 .practice-flag { padding: 11px 18px; background: var(--warn-soft); color: var(--warn); font-size: 14px; line-height: 1.4; }
@@ -93,7 +94,7 @@ main > .hero { text-align: center; padding-top: clamp(40px, 8vw, 88px); }
 
 /* --- the table: --x and --y are each seat's place on the ring --- */
 .table { --size: min(100%, 330px); --r: 36; position: relative; width: var(--size); aspect-ratio: 1; margin: 0 auto; container-type: inline-size; }
-.table-ring { position: absolute; inset: 14%; border-radius: 50%; border: 9px solid var(--text); }
+.table-ring { position: absolute; inset: 14%; border-radius: 50%; border: 3px solid var(--ring); }
 .table-pot { position: absolute; inset: 24%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .pot-n { font-size: 11.5cqw; font-weight: 500; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .pot-l { font-size: 13px; line-height: 1.35; color: var(--muted); }
@@ -125,7 +126,9 @@ main > .band { display: grid; gap: 32px; margin-top: var(--gap); padding: clamp(
 .ledger li { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 13px 0; border-top: 1px solid var(--night-line); font-size: 15px; }
 .ledger li > :nth-child(1) { color: var(--night-muted); }
 .ledger li > :nth-child(2) { grid-row: 2; }
-.ledger li > :nth-child(3) { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 16px; color: var(--night-text); text-underline-offset: 4px; text-decoration-color: var(--night-line); }
+.ledger li > :nth-child(3) { grid-row: 1 / 3; grid-column: 2; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; color: var(--night-text); text-decoration: none; }
+.ledger a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ledger a svg { color: var(--night-muted); }
 .ledger .missed > :nth-child(2) { color: #f0b665; }
 .split { display: grid; gap: 56px; }
 .plain { margin-top: 24px; }
@@ -205,6 +208,8 @@ footer nav a:hover { color: var(--text); }
 
 @media (max-width: 420px) {
   .hero .btn.ghost { display: none; } /* the top bar has the same button */
+  .hero .btn { padding: 0 18px; }
+  .hero .btn.only-phone { display: inline-flex; }
   .people li { flex-wrap: wrap; }
   .people .moves { margin-left: auto; }
 }
@@ -215,7 +220,9 @@ footer nav a:hover { color: var(--text); }
   .steps { grid-template-columns: repeat(2, 1fr); gap: 36px 48px; margin-top: 48px; }
   .practice-body { grid-template-columns: 1fr 1fr; align-items: center; gap: 28px; padding: 28px 40px 36px 28px; }
   .band { grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
-  .split { grid-template-columns: 1fr 1fr; gap: 72px; }
+  .split { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 0 72px; }
+  .split > div { display: grid; grid-template-rows: subgrid; grid-row: span 2; }
+  .split h2 { align-self: end; }
   .news li { grid-template-columns: 180px 1fr; }
   #faq { display: grid; grid-template-columns: 1fr 1.4fr; gap: 64px; }
   .faq { margin-top: 0; }

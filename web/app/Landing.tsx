@@ -27,6 +27,7 @@ export function Landing() {
         <div className="cta">
           <a className="btn" href="#practice">{l.tryBtn} <IconArrowRight /></a>
           <Link className="btn ghost" href="/dashboard">{l.appBtn}</Link>
+          <a className="btn ghost only-phone" href="#new">{t.news.title}</a>
         </div>
       </section>
 
@@ -52,7 +53,7 @@ export function Landing() {
             <li key={i} className={e.kind}>
               <span className="mono">{short(e.who)}</span>
               <span>{l.proofKinds[e.kind]}</span>
-              <a className="mono" href={`${site}/tx/${e.tx}`} target="_blank" rel="noreferrer" aria-label={`${l.proofKinds[e.kind]} ${num(e.amount)}`}>{num(e.amount)}</a>
+              <a className="mono" href={`${site}/tx/${e.tx}`} target="_blank" rel="noreferrer" aria-label={`${l.proofKinds[e.kind]} ${num(e.amount)}`}>{num(e.amount)} <IconArrowUpRight /></a>
             </li>
           ))}
         </ul>
@@ -65,6 +66,7 @@ export function Landing() {
         </div>
         <div>
           <h2>{l.limitTitle}</h2>
+          <div>
           <ul className="plain">{l.limits.map((s) => <li key={s.h}><h3>{s.h}</h3><p>{s.d}</p></li>)}</ul>
           {!NOT_DEPLOYED && (
             <ul className="contracts">
@@ -73,6 +75,7 @@ export function Landing() {
               ))}
             </ul>
           )}
+          </div>
         </div>
       </section>
 
